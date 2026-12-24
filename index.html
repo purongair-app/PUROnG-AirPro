@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PUROnG AirPro &amp; Service — คำนวณแอร์ (BTU) &amp; งานบริการครบวงจร</title>
-  <meta name="description" content="PUROnG AirPro & Service เว็บแอปคำนวณขนาดแอร์ (BTU), เทียบค่าไฟ Inverter, ตารางมาตรฐาน, ออกเอกสาร QT/DP/RC, ประวัติลูกค้า, ลายเซ็นดิจิทัล, โค้ดเสีย 21 ยี่ห้อ และคำนวณเบอร์สายไฟ" />
+  <meta name="description" content="PUROnG AirPro & Service เว็บแอปคำนวณขนาดแอร์ (BTU), เทียบค่าไฟ Inverter, ตารางมาตรฐาน, ออกเอกสาร QT/DP/RC, ประวัติลูกค้า, ลายเซ็นดิจิทัล, โค้ดเสีย 22 ยี่ห้อ และคำนวณเบอร์สายไฟ" />
   <meta property="og:title" content="PUROnG AirPro &amp; Service" />
-  <meta property="og:description" content="ระบบคำนวณพื้นที่และขนาดแอร์ (BTU), งานบริการ &amp; ออกเอกสาร และเช็กโค้ดเสีย 21 ยี่ห้อในที่เดียว" />
+  <meta property="og:description" content="ระบบคำนวณพื้นที่และขนาดแอร์ (BTU), งานบริการ &amp; ออกเอกสาร และเช็กโค้ดเสีย 22 ยี่ห้อในที่เดียว" />
   <meta property="og:type" content="website" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -57,7 +57,7 @@
       <div class="hidden sm:flex items-center gap-1.5 text-xs">
         <button type="button" data-tab="tab-calc" class="top-tab-btn px-3 py-1.5 rounded-lg bg-hvac-600 text-white font-medium">คำนวณ BTU</button>
         <button type="button" data-tab="tab-docs" class="top-tab-btn px-3 py-1.5 rounded-lg bg-hvac-800 text-hvac-100 hover:bg-hvac-700">QT / DP / RC</button>
-        <button type="button" data-tab="tab-errors" class="top-tab-btn px-3 py-1.5 rounded-lg bg-hvac-800 text-hvac-100 hover:bg-hvac-700">โค้ดเสีย 21 ยี่ห้อ</button>
+        <button type="button" data-tab="tab-errors" class="top-tab-btn px-3 py-1.5 rounded-lg bg-hvac-800 text-hvac-100 hover:bg-hvac-700">โค้ดเสีย 22 ยี่ห้อ</button>
       </div>
     </div>
   </header>
@@ -77,7 +77,7 @@
       <button type="button" data-tab="tab-inverter" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">2. เทียบค่าไฟ Inverter</button>
       <button type="button" data-tab="tab-standard" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">3. ตารางมาตรฐาน</button>
       <button type="button" data-tab="tab-docs" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">4. งานบริการ &amp; ออกเอกสาร (QT / DP / RC)</button>
-      <button type="button" data-tab="tab-errors" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">5. อาการเสีย (โค้ดเสีย 21 ยี่ห้อ)</button>
+      <button type="button" data-tab="tab-errors" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">5. อาการเสีย (โค้ดเสีย 22 ยี่ห้อ)</button>
       <button type="button" data-tab="tab-cable" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">6. คำนวณเบอร์สายไฟ (A/W)</button>
       <button type="button" data-tab="tab-settings" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">7. ตั้งค่าระบบ &amp; สำรองข้อมูล</button>
     </nav>
@@ -366,7 +366,7 @@
     <section id="tab-errors" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-xl font-bold text-slate-900">อาการเสีย (โค้ดเสีย 21 ยี่ห้อ)</h2>
+          <h2 class="text-xl font-bold text-slate-900">อาการเสีย (โค้ดเสีย 22 ยี่ห้อ)</h2>
           <p class="text-sm text-slate-500">เลือกยี่ห้อ เลือกรหัส/อาการ หรือพิมพ์ค้นหาสด แสดงครบ 5 หัวข้อ</p>
         </div>
         <span id="err-count-badge" class="px-3 py-1 rounded-full bg-hvac-100 text-hvac-900 text-xs font-semibold">0 รายการ</span>
@@ -511,7 +511,7 @@
         'tab-inverter': 'เทียบค่าไฟ Inverter',
         'tab-standard': 'ตารางมาตรฐาน',
         'tab-docs': 'งานบริการ & ออกเอกสาร (QT / DP / RC)',
-        'tab-errors': 'อาการเสีย (โค้ดเสีย 21 ยี่ห้อ)',
+        'tab-errors': 'อาการเสีย (โค้ดเสีย 22 ยี่ห้อ)',
         'tab-cable': 'คำนวณเบอร์สายไฟ (A/W)',
         'tab-settings': 'ตั้งค่าระบบ & สำรองข้อมูล'
       };
@@ -889,7 +889,7 @@
           $('err-list').innerHTML = '<div class="col-span-full text-slate-500 text-sm py-4">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</div>';
           return;
         }
-        $('err-list').innerHTML = items.slice(0, 120).map(it => `
+        $('err-list').innerHTML = items.slice(0, 500).map(it => `
           <article class="rounded-xl border border-slate-200 p-4 bg-slate-50 space-y-1.5 text-sm">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-hvac-900">${it.code}</span>
@@ -1084,7 +1084,12 @@
       $('btn-print-doc').addEventListener('click', doPrint);
       $('btn-review-print').addEventListener('click', doPrint);
 
-      $('err-brand-select').addEventListener('change', () => { populateErrorCodes(); renderErrors(); });
+      $('err-brand-select').addEventListener('change', () => {
+        const b = $('err-brand-select').value;
+        $('err-list').innerHTML = '<div class="col-span-full text-slate-500 text-sm py-4">กำลังโหลดข้อมูลโค้ดเสีย...</div>';
+        const p = b ? loadBrandErrorCodes(b) : loadAllBrandErrorCodes();
+        p.then(() => { populateErrorCodes(); renderErrors(); });
+      });
       $('err-code-select').addEventListener('change', renderErrors);
       $('err-search').addEventListener('input', renderErrors);
 
@@ -1144,7 +1149,7 @@
       renderDocItems();
       updateHistoryBadge();
       initErrorFilters();
-      renderErrors();
+      loadAllBrandErrorCodes().then(() => { populateErrorCodes(); renderErrors(); });
     })();
   </script>
 </body>
