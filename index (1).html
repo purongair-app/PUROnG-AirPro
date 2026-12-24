@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PUROnG AirPro &amp; Service — คำนวณแอร์ (BTU) &amp; งานบริการครบวงจร</title>
+  <meta name="description" content="PUROnG AirPro & Service เว็บแอปคำนวณขนาดแอร์ (BTU), เทียบค่าไฟ Inverter, ตารางมาตรฐาน, ออกเอกสาร QT/DP/RC, ประวัติลูกค้า, ลายเซ็นดิจิทัล, โค้ดเสีย 21 ยี่ห้อ และคำนวณเบอร์สายไฟ" />
+  <meta property="og:title" content="PUROnG AirPro &amp; Service" />
+  <meta property="og:description" content="ระบบคำนวณพื้นที่และขนาดแอร์ (BTU), งานบริการ &amp; ออกเอกสาร และเช็กโค้ดเสีย 21 ยี่ห้อในที่เดียว" />
+  <meta property="og:type" content="website" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            hvac: {
+              50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd', 300: '#7dd3fc',
+              400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1',
+              800: '#075985', 900: '#0c4a6e'
+            }
+          },
+          fontFamily: { sans: ['Prompt', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Prompt', sans-serif; background-color: #f1f5f9; color: #0f172a; margin: 0; }
+    .tab-panel.hidden { display: none; }
+    .modal-backdrop { display: none; }
+    .modal-backdrop.open { display: flex; }
+    canvas.sig-pad { touch-action: none; cursor: crosshair; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      #print-area { display: block !important; box-shadow: none !important; border: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-hvac-900 text-white shadow-md no-print sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btn-menu-toggle" type="button" class="p-2 rounded-xl bg-hvac-800 hover:bg-hvac-700 transition text-lg leading-none" aria-label="เปิดเมนู">☰</button>
+        <div class="min-w-0">
+          <div class="font-bold text-base sm:text-lg leading-tight truncate">PUROnG AirPro &amp; Service</div>
+          <div id="header-subtitle" class="text-xs text-hvac-200 truncate">คำนวณขนาดแอร์ (BTU)</div>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-1.5 text-xs">
+        <button type="button" data-tab="tab-calc" class="top-tab-btn px-3 py-1.5 rounded-lg bg-hvac-600 text-white font-medium">คำนวณ BTU</button>
+        <button type="button" data-tab="tab-docs" class="top-tab-btn px-3 py-1.5 rounded-lg bg-hvac-800 text-hvac-100 hover:bg-hvac-700">QT / DP / RC</button>
+        <button type="button" data-tab="tab-errors" class="top-tab-btn px-3 py-1.5 rounded-lg bg-hvac-800 text-hvac-100 hover:bg-hvac-700">โค้ดเสีย 21 ยี่ห้อ</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Drawer Overlay & Sidebar -->
+  <div id="nav-overlay" class="fixed inset-0 bg-slate-900/50 z-40 hidden no-print"></div>
+  <aside id="nav-drawer" class="fixed top-0 left-0 bottom-0 w-72 max-w-[85vw] bg-white shadow-2xl z-50 -translate-x-full transition-transform duration-200 no-print flex flex-col">
+    <div class="p-4 bg-hvac-900 text-white flex items-center justify-between">
+      <div>
+        <div class="font-bold text-base">PUROnG AirPro &amp; Service</div>
+        <div class="text-xs text-hvac-200">เมนูหลักทั้งหมด (7 เมนู)</div>
+      </div>
+      <button id="btn-menu-close" type="button" class="px-2.5 py-1 rounded-lg bg-hvac-800 hover:bg-hvac-700">✕</button>
+    </div>
+    <nav class="p-3 space-y-1 text-sm flex-1 overflow-y-auto">
+      <button type="button" data-tab="tab-calc" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl bg-hvac-50 text-hvac-900 font-medium">1. คำนวณขนาดแอร์ (BTU)</button>
+      <button type="button" data-tab="tab-inverter" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">2. เทียบค่าไฟ Inverter</button>
+      <button type="button" data-tab="tab-standard" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">3. ตารางมาตรฐาน</button>
+      <button type="button" data-tab="tab-docs" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">4. งานบริการ &amp; ออกเอกสาร (QT / DP / RC)</button>
+      <button type="button" data-tab="tab-errors" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">5. อาการเสีย (โค้ดเสีย 21 ยี่ห้อ)</button>
+      <button type="button" data-tab="tab-cable" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">6. คำนวณเบอร์สายไฟ (A/W)</button>
+      <button type="button" data-tab="tab-settings" class="nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100">7. ตั้งค่าระบบ &amp; สำรองข้อมูล</button>
+    </nav>
+    <div class="p-3 border-t text-xs text-slate-500">ข้อมูลเก็บใน localStorage ของเครื่องนี้</div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+
+    <!-- 1. TAB: BTU Calculator -->
+    <section id="tab-calc" class="tab-panel bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">คำนวณขนาดแอร์ (BTU)</h1>
+        <p class="text-sm text-slate-500">กรอกขนาดพื้นที่และสภาพความร้อนเพื่อเลือกขนาดแอร์ที่เหมาะสม</p>
+      </div>
+
+      <div class="space-y-3">
+        <label class="block text-sm">
+          <span class="font-medium text-slate-700">ชื่อรายการ / พื้นที่</span>
+          <input id="room-name" type="text" placeholder="เช่น ชั้น 1 ด้านหน้า / ห้องนอนใหญ่" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-hvac-500" />
+        </label>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+          <label class="block">
+            <span class="font-medium text-slate-700">กว้าง (ม.)</span>
+            <input id="room-w" type="number" step="0.1" min="0" value="4" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">ยาว (ม.)</span>
+            <input id="room-l" type="number" step="0.1" min="0" value="5" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">พื้นที่ (ตร.ม.)</span>
+            <input id="room-area" type="text" readonly value="20" class="mt-1 w-full rounded-xl border border-hvac-300 bg-hvac-50 font-bold text-hvac-900 px-3 py-2" />
+          </label>
+          <label class="block col-span-2 md:col-span-1">
+            <span class="font-medium text-slate-700">ระดับการใช้งาน (BTU/ตร.ม.)</span>
+            <select id="room-factor" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2">
+              <option value="750">750 BTU/ตร.ม. (ไม่โดนแดด)</option>
+              <option value="800" selected>800 BTU/ตร.ม. (โดนแดดน้อย / พักผ่อน)</option>
+              <option value="850">850 BTU/ตร.ม. (ใช้งานทั่วไป / ออฟฟิศ)</option>
+              <option value="900">900 BTU/ตร.ม. (โดนแดดบ่าย / ห้องกระจก)</option>
+              <option value="1000">1,000 BTU/ตร.ม. (ร้านค้า / เปิดประตูบ่อย)</option>
+              <option value="1200">1,200 BTU/ตร.ม. (ความร้อนสูง / ครัว)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="rounded-2xl bg-hvac-50 border border-hvac-200 p-4">
+          <div class="text-xs text-hvac-700 font-medium">BTU ที่คำนวณได้</div>
+          <div id="btu-raw" class="text-2xl font-bold text-hvac-900 mt-1">16,000 BTU</div>
+        </div>
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
+          <div class="text-xs text-emerald-700 font-medium">ขนาดแอร์มาตรฐานที่แนะนำ</div>
+          <div id="btu-rec" class="text-2xl font-bold text-emerald-900 mt-1">18,000 BTU</div>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex flex-col justify-center gap-2">
+          <button id="btn-add-btu-item" type="button" class="w-full px-4 py-2 rounded-xl bg-hvac-700 hover:bg-hvac-800 text-white text-sm font-medium">+ บันทึกลงรายการคำนวณ</button>
+          <button id="btn-send-btu-doc" type="button" class="w-full px-4 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-medium">ส่งไปหน้าออกเอกสาร (QT)</button>
+        </div>
+      </div>
+
+      <!-- Saved room list -->
+      <div id="btu-saved-wrap" class="hidden space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-sm text-slate-800">รายการพื้นที่ที่คำนวณไว้</h2>
+          <button id="btn-clear-btu-list" type="button" class="text-xs text-rose-600 hover:underline">ล้างรายการ</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-left">
+                <th class="p-2 border">ชื่อพื้นที่</th>
+                <th class="p-2 border">ขนาด (ม.)</th>
+                <th class="p-2 border">ตร.ม.</th>
+                <th class="p-2 border">BTU คำนวณ</th>
+                <th class="p-2 border">แนะนำ</th>
+                <th class="p-2 border text-center">ลบ</th>
+              </tr>
+            </thead>
+            <tbody id="btu-saved-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recommended AC Table 9,000 - 60,000 BTU -->
+      <div class="space-y-2 pt-2">
+        <h2 class="font-bold text-slate-900">ตารางแอร์แนะนำตามขนาดพื้นที่ (9,000–60,000 BTU)</h2>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-hvac-900 text-white text-left">
+                <th class="p-2.5">ขนาดแอร์ (BTU)</th>
+                <th class="p-2.5">ห้องนอน / แดดน้อย (ตร.ม.)</th>
+                <th class="p-2.5">ห้องนั่งเล่น / ทั่วไป (ตร.ม.)</th>
+                <th class="p-2.5">โดนแดด / ร้านค้า (ตร.ม.)</th>
+                <th class="p-2.5">เบรกเกอร์แนะนำ</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr class="hover:bg-hvac-50"><td class="p-2.5 font-semibold">9,000 BTU</td><td class="p-2.5">9 – 12</td><td class="p-2.5">8 – 10</td><td class="p-2.5">7 – 9</td><td class="p-2.5">16A</td></tr>
+              <tr class="hover:bg-hvac-50"><td class="p-2.5 font-semibold">12,000 BTU</td><td class="p-2.5">12 – 16</td><td class="p-2.5">11 – 14</td><td class="p-2.5">9 – 12</td><td class="p-2.5">16A – 20A</td></tr>
+              <tr class="hover:bg-hvac-50"><td class="p-2.5 font-semibold">18,000 BTU</td><td class="p-2.5">18 – 24</td><td class="p-2.5">16 – 21</td><td class="p-2.5">14 – 18</td><td class="p-2.5">20A</td></tr>
+              <tr class="hover:bg-hvac-50"><td class="p-2.5 font-semibold">24,000 BTU</td><td class="p-2.5">25 – 32</td><td class="p-2.5">22 – 28</td><td class="p-2.5">19 – 24</td><td class="p-2.5">20A – 25A</td></tr>
+              <tr class="hover:bg-hvac-50"><td class="p-2.5 font-semibold">30,000 BTU</td><td class="p-2.5">33 – 40</td><td class="p-2.5">29 – 35</td><td class="p-2.5">25 – 30</td><td class="p-2.5">32A</td></tr>
+              <tr class="hover:bg-hvac-50"><td class="p-2.5 font-semibold">36,000 BTU</td><td class="p-2.5">41 – 48</td><td class="p-2.5">36 – 42</td><td class="p-2.5">31 – 36</td><td class="p-2.5">32A – 40A</td></tr>
+              <tr class="hover:bg-hvac-50"><td class="p-2.5 font-semibold">48,000 BTU</td><td class="p-2.5">49 – 64</td><td class="p-2.5">43 – 56</td><td class="p-2.5">37 – 48</td><td class="p-2.5">3P 20A–25A</td></tr>
+              <tr class="hover:bg-hvac-50"><td class="p-2.5 font-semibold">60,000 BTU</td><td class="p-2.5">65 – 80</td><td class="p-2.5">57 – 70</td><td class="p-2.5">49 – 60</td><td class="p-2.5">3P 25A–32A</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TAB: Inverter Comparison -->
+    <section id="tab-inverter" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">เทียบค่าไฟ Inverter กับแอร์ธรรมดา</h2>
+        <p class="text-sm text-slate-500">ประมาณการค่าไฟและความคุ้มค่าต่อเดือน / ต่อปี / 5 ปี</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+        <label class="block"><span class="font-medium text-slate-700">ขนาดแอร์ (BTU)</span><input id="inv-btu" type="number" value="18000" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+        <label class="block"><span class="font-medium text-slate-700">ชั่วโมงเปิดต่อวัน</span><input id="inv-hrs" type="number" step="0.5" value="10" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+        <label class="block"><span class="font-medium text-slate-700">ค่าไฟ (บาท/หน่วย)</span><input id="inv-rate" type="number" step="0.1" value="4.5" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+        <label class="block"><span class="font-medium text-slate-700">ส่วนต่างราคาซื้อ (บาท)</span><input id="inv-diff" type="number" value="4000" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="text-slate-600">แอร์ธรรมดา (Fixed Speed)</div>
+          <div id="inv-fixed-mo" class="text-2xl font-bold text-slate-900 mt-1">-</div>
+          <div id="inv-fixed-yr" class="text-xs text-slate-500 mt-1">-</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-hvac-50 border border-hvac-200">
+          <div class="text-hvac-700">แอร์ Inverter (~ประหยัด ~32%)</div>
+          <div id="inv-new-mo" class="text-2xl font-bold text-hvac-900 mt-1">-</div>
+          <div id="inv-new-yr" class="text-xs text-hvac-700 mt-1">-</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <div class="text-emerald-700">ส่วนต่างที่ประหยัดได้</div>
+          <div id="inv-save-mo" class="text-2xl font-bold text-emerald-900 mt-1">-</div>
+          <div id="inv-payback" class="text-xs text-emerald-700 mt-1">-</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TAB: Standard Table -->
+    <section id="tab-standard" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">ตารางมาตรฐานงานติดตั้ง &amp; อุปกรณ์</h2>
+        <p class="text-sm text-slate-500">อ้างอิงขนาดท่อน้ำยา ขนาดสายไฟ เบรกเกอร์ และข้อกำหนดพื้นฐานสำหรับงานแอร์</p>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-hvac-900 text-white text-left">
+              <th class="p-2.5">ขนาดแอร์ (BTU)</th>
+              <th class="p-2.5">ท่อทองแดง (Liquid / Gas)</th>
+              <th class="p-2.5">สายเมนไฟ (THW/IEC01)</th>
+              <th class="p-2.5">เบรกเกอร์</th>
+              <th class="p-2.5">แรงดันน้ำยา R32 (PSI โดยประมาณ)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <tr><td class="p-2.5 font-medium">9,000 – 12,000</td><td class="p-2.5">1/4" &amp; 3/8"</td><td class="p-2.5">2.5 sq.mm</td><td class="p-2.5">16A – 20A</td><td class="p-2.5">115 – 130 PSI</td></tr>
+            <tr><td class="p-2.5 font-medium">18,000</td><td class="p-2.5">1/4" &amp; 1/2"</td><td class="p-2.5">2.5 sq.mm</td><td class="p-2.5">20A</td><td class="p-2.5">115 – 130 PSI</td></tr>
+            <tr><td class="p-2.5 font-medium">24,000</td><td class="p-2.5">3/8" &amp; 5/8"</td><td class="p-2.5">4.0 sq.mm</td><td class="p-2.5">20A – 25A</td><td class="p-2.5">115 – 135 PSI</td></tr>
+            <tr><td class="p-2.5 font-medium">30,000 – 36,000</td><td class="p-2.5">3/8" &amp; 5/8"</td><td class="p-2.5">4.0 – 6.0 sq.mm</td><td class="p-2.5">32A – 40A</td><td class="p-2.5">120 – 140 PSI</td></tr>
+            <tr><td class="p-2.5 font-medium">48,000 – 60,000 (3P)</td><td class="p-2.5">3/8" &amp; 3/4"</td><td class="p-2.5">4.0 – 6.0 sq.mm (3P)</td><td class="p-2.5">3P 25A – 32A</td><td class="p-2.5">120 – 140 PSI</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. TAB: Documents Suite (QT -> DP -> RC) -->
+    <section id="tab-docs" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">1) เลือกประเภทเอกสาร</h2>
+            <p class="text-xs text-slate-500">เลือกประเภทเอกสาร บันทึกประวัติ หรือดึงเอกสารเดิมมาเปลี่ยนเป็นใบเสร็จรับเงิน (RC)</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-save-doc" type="button" class="px-3.5 py-2 rounded-xl bg-hvac-700 hover:bg-hvac-800 text-white text-sm font-medium">บันทึกเอกสารนี้</button>
+            <button id="btn-open-doc-history" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium">ประวัติเอกสาร / ดึงเดิม <span id="doc-history-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-white/20 text-xs">0</span></button>
+          </div>
+        </div>
+
+        <!-- Order: QT -> DP -> RC -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" data-doctype="QT" class="doc-type-btn py-2.5 px-4 rounded-xl font-semibold text-sm bg-hvac-600 text-white border border-hvac-600">ใบเสนอราคา (QT)</button>
+          <button type="button" data-doctype="DP" class="doc-type-btn py-2.5 px-4 rounded-xl font-semibold text-sm bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">ใบมัดจำ (DP)</button>
+          <button type="button" data-doctype="RC" class="doc-type-btn py-2.5 px-4 rounded-xl font-semibold text-sm bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">ใบเสร็จรับเงิน (RC)</button>
+        </div>
+
+        <hr class="border-slate-200" />
+
+        <!-- Document meta & Customer -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-slate-800">2) ข้อมูลเอกสาร &amp; ลูกค้า</h3>
+            <button id="btn-open-cust-modal" type="button" class="px-3 py-1.5 rounded-xl bg-hvac-50 border border-hvac-200 text-hvac-800 text-xs font-semibold hover:bg-hvac-100">ประวัติลูกค้า / ค้นหาลูกค้า</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <label class="block"><span class="text-slate-600">เลขที่เอกสาร</span><input id="doc-no" type="text" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+            <label class="block"><span class="text-slate-600">วันที่เอกสาร</span><input id="doc-date" type="date" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+            <label class="block">
+              <span class="text-slate-600">หมวดงานบริการ (ปรับรับประกันอัตโนมัติ)</span>
+              <select id="doc-category" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2">
+                <option value="install">งานติดตั้งแอร์ใหม่</option>
+                <option value="repair">งานซ่อม / เปลี่ยนอะไหล่</option>
+                <option value="clean">งานล้างบำรุงรักษา</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <label class="block"><span class="text-slate-600">ชื่อลูกค้า / บริษัท</span><input id="doc-cust-name" type="text" placeholder="ระบุชื่อลูกค้าหรือบริษัท" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+            <label class="block"><span class="text-slate-600">เบอร์โทร (ใส่ขีดอัตโนมัติ)</span><input id="doc-cust-phone" type="tel" maxlength="12" placeholder="081-234-5678" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <label class="block sm:col-span-2"><span class="text-slate-600">ที่อยู่ / สถานที่หน้างาน</span><input id="doc-cust-addr" type="text" placeholder="บ้านเลขที่ ซอย ถนน ตำบล อำเภอ จังหวัด" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+            <label class="block"><span class="text-slate-600">เลขผู้เสียภาษีลูกค้า (ถ้ามี)</span><input id="doc-cust-tax" type="text" placeholder="13 หลัก" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+          </div>
+        </div>
+
+        <hr class="border-slate-200" />
+
+        <!-- Line items -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800">3) รายการงานบริการ / สินค้า</h3>
+            <button id="btn-add-doc-item" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">+ เพิ่มรายการ</button>
+          </div>
+          <div id="doc-items-list" class="space-y-2"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-2">
+            <label class="block"><span class="text-slate-600">ส่วนลด (บาท)</span><input id="doc-discount" type="number" min="0" value="0" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+            <label class="flex items-center gap-2 pt-5">
+              <input id="doc-vat-toggle" type="checkbox" class="w-4 h-4 rounded" />
+              <span class="font-medium text-slate-700">คิดภาษีมูลค่าเพิ่ม (VAT 7%)</span>
+            </label>
+            <div class="rounded-xl bg-hvac-50 border border-hvac-200 p-3 text-right">
+              <div class="text-xs text-hvac-700">ยอดสุทธิ</div>
+              <div id="doc-grand-total" class="text-xl font-bold text-hvac-900">0.00 บาท</div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-slate-200" />
+
+        <!-- Warranty & Note & Signatures -->
+        <div class="space-y-3 text-sm">
+          <label class="block">
+            <span class="font-bold text-slate-800">4) เงื่อนไขการรับประกัน &amp; หมายเหตุท้ายเอกสาร</span>
+            <textarea id="doc-note" rows="3" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+              <label class="block"><span class="text-xs text-slate-600">ชื่อผู้เสนอราคา / ผู้รับเงิน (ฝั่งซ้าย)</span><input id="doc-sig-left-name" type="text" placeholder="ชื่อช่าง / ผู้มีอำนาจ" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm" /></label>
+              <div class="flex items-center justify-between gap-2">
+                <span id="sig-left-status" class="text-xs text-slate-500">ยังไม่มีลายเซ็น</span>
+                <button type="button" data-sigside="left" class="btn-open-sig px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-medium hover:bg-slate-100">เซ็นชื่อบนอุปกรณ์</button>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+              <label class="block"><span class="text-xs text-slate-600">ชื่อลูกค้า / ผู้อนุมัติ (ฝั่งขวา)</span><input id="doc-sig-right-name" type="text" placeholder="ชื่อผู้รับบริการ" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm" /></label>
+              <div class="flex items-center justify-between gap-2">
+                <span id="sig-right-status" class="text-xs text-slate-500">ยังไม่มีลายเซ็น</span>
+                <button type="button" data-sigside="right" class="btn-open-sig px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-medium hover:bg-slate-100">เซ็นชื่อบนอุปกรณ์</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button id="btn-review-doc" type="button" class="px-4 py-2.5 rounded-xl bg-hvac-700 hover:bg-hvac-800 text-white text-sm font-semibold">ดูตัวอย่างก่อนส่ง / พิมพ์</button>
+          <button id="btn-copy-line" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">คัดลอกส่ง LINE</button>
+          <button id="btn-print-doc" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">พิมพ์ / บันทึก PDF</button>
+        </div>
+      </div>
+
+      <!-- Hidden Print Preview Area -->
+      <div id="print-area" class="hidden bg-white p-8 rounded-2xl border border-slate-200 text-sm"></div>
+    </section>
+
+    <!-- 5. TAB: Error Codes (21 Brands from error-codes.js) -->
+    <section id="tab-errors" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">อาการเสีย (โค้ดเสีย 21 ยี่ห้อ)</h2>
+          <p class="text-sm text-slate-500">เลือกยี่ห้อ เลือกรหัส/อาการ หรือพิมพ์ค้นหาสด แสดงครบ 5 หัวข้อ</p>
+        </div>
+        <span id="err-count-badge" class="px-3 py-1 rounded-full bg-hvac-100 text-hvac-900 text-xs font-semibold">0 รายการ</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+        <select id="err-brand-select" class="rounded-xl border border-slate-300 px-3 py-2 bg-white"></select>
+        <select id="err-code-select" class="rounded-xl border border-slate-300 px-3 py-2 bg-white"></select>
+        <input id="err-search" type="search" placeholder="ค้นหาโค้ด อาการ หรือจุดตรวจซ่อม..." class="rounded-xl border border-slate-300 px-3 py-2" />
+      </div>
+      <div id="err-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- 6. TAB: Cable Calculator -->
+    <section id="tab-cable" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">คำนวณเบอร์สายไฟ (A / W)</h2>
+        <p class="text-sm text-slate-500">คำนวณกระแสไฟฟ้าโดยประมาณพร้อมแนะนำขนาดสายทองแดงและเบรกเกอร์</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+        <label class="block"><span class="font-medium text-slate-700">กำลังไฟฟ้า (Watts)</span><input id="cable-w" type="number" value="2200" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+        <label class="block"><span class="font-medium text-slate-700">แรงดัน (Volts)</span>
+          <select id="cable-v" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2">
+            <option value="220" selected>220V (1 เฟส)</option>
+            <option value="380">380V (3 เฟส)</option>
+          </select>
+        </label>
+        <label class="block"><span class="font-medium text-slate-700">Power Factor</span><input id="cable-pf" type="number" step="0.05" value="0.9" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+      </div>
+      <div id="cable-result" class="p-4 rounded-2xl bg-hvac-50 border border-hvac-200 text-hvac-900 text-sm font-semibold"></div>
+    </section>
+
+    <!-- 7. TAB: Settings -->
+    <section id="tab-settings" class="tab-panel hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">ตั้งค่าระบบ &amp; ข้อมูลบริษัท</h2>
+        <p class="text-sm text-slate-500">ข้อมูลนี้จะถูกนำไปแสดงบนหัวเอกสาร QT / DP / RC และเก็บไว้ในเบราว์เซอร์เครื่องนี้</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <label class="block"><span class="text-slate-600">ชื่อร้าน / บริษัท</span><input id="set-company" type="text" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+        <label class="block"><span class="text-slate-600">เบอร์โทรติดต่อ</span><input id="set-phone" type="text" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+        <label class="block sm:col-span-2"><span class="text-slate-600">ที่อยู่</span><input id="set-addr" type="text" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+        <label class="block"><span class="text-slate-600">เลขประจำตัวผู้เสียภาษี</span><input id="set-tax" type="text" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+        <label class="block"><span class="text-slate-600">ชื่อผู้เสนอราคา / ผู้รับเงินเริ่มต้น</span><input id="set-signer" type="text" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+      </div>
+      <div class="flex flex-wrap gap-2 pt-2">
+        <button id="btn-save-settings" type="button" class="px-4 py-2 rounded-xl bg-hvac-700 hover:bg-hvac-800 text-white text-sm font-medium">บันทึกการตั้งค่า</button>
+        <button id="btn-export-json" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">Export JSON (สำรองข้อมูล)</button>
+        <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-medium cursor-pointer">
+          Import JSON <input id="input-import-json" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btn-clear-all" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium">ล้างข้อมูลเอกสารทั้งหมด</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-4 no-print">PUROnG AirPro &amp; Service — พร้อมใช้งานทั้งมือถือและคอมพิวเตอร์</footer>
+
+  <!-- MODAL: Document History -->
+  <div id="doc-history-modal" class="modal-backdrop fixed inset-0 bg-slate-900/60 z-50 items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col">
+      <div class="p-4 border-b flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-slate-900">ประวัติเอกสาร / ดึงเอกสารเดิม</h3>
+          <p class="text-xs text-slate-500">เปลี่ยน QT / DP เป็นใบเสร็จรับเงิน (RC), คัดลอกซ้ำ, หรือเปิดแก้ไข</p>
+        </div>
+        <button type="button" data-close="doc-history-modal" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200">✕</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div class="flex flex-wrap gap-2 text-xs">
+          <button type="button" data-histfilter="ALL" class="hist-filter-btn px-3 py-1.5 rounded-lg bg-hvac-700 text-white font-medium">ทั้งหมด</button>
+          <button type="button" data-histfilter="QT" class="hist-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-medium">QT</button>
+          <button type="button" data-histfilter="DP" class="hist-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-medium">DP</button>
+          <button type="button" data-histfilter="RC" class="hist-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-medium">RC</button>
+          <input id="doc-history-search" type="search" placeholder="ค้นหาชื่อ เบอร์โทร เลขที่..." class="flex-1 min-w-[160px] rounded-lg border border-slate-300 px-3 py-1.5" />
+        </div>
+        <div id="doc-history-list" class="space-y-2 text-sm"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Customer History -->
+  <div id="cust-modal" class="modal-backdrop fixed inset-0 bg-slate-900/60 z-50 items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[80vh] flex flex-col">
+      <div class="p-4 border-b flex items-center justify-between">
+        <h3 class="font-bold text-slate-900">ประวัติลูกค้า / ค้นหาลูกค้า</h3>
+        <button type="button" data-close="cust-modal" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200">✕</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <input id="cust-search" type="search" placeholder="ค้นหาชื่อ เบอร์โทร หรือที่อยู่..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <div id="cust-list" class="space-y-2 text-sm"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Signature Pad -->
+  <div id="sig-modal" class="modal-backdrop fixed inset-0 bg-slate-900/60 z-50 items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="sig-modal-title" class="font-bold text-slate-900">เซ็นชื่อบนอุปกรณ์</h3>
+        <button type="button" data-close="sig-modal" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200">✕</button>
+      </div>
+      <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden">
+        <canvas id="sig-canvas" width="420" height="190" class="sig-pad w-full h-[190px] block bg-white"></canvas>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <button id="btn-sig-clear" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm">ล้างลายเซ็น</button>
+        <button id="btn-sig-save" type="button" class="px-4 py-2 rounded-xl bg-hvac-700 hover:bg-hvac-800 text-white text-sm font-semibold">บันทึกลายเซ็น</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Review Document -->
+  <div id="doc-review-modal" class="modal-backdrop fixed inset-0 bg-slate-900/60 z-50 items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col">
+      <div class="p-4 border-b flex items-center justify-between">
+        <h3 class="font-bold text-slate-900">ตรวจสอบเอกสารก่อนส่ง / พิมพ์</h3>
+        <button type="button" data-close="doc-review-modal" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200">✕</button>
+      </div>
+      <div id="doc-review-content" class="p-5 overflow-y-auto flex-1 text-sm"></div>
+      <div class="p-4 border-t flex flex-wrap justify-end gap-2">
+        <button type="button" data-close="doc-review-modal" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm">กลับไปแก้ไข</button>
+        <button id="btn-review-line" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">คัดลอกส่ง LINE</button>
+        <button id="btn-review-print" type="button" class="px-4 py-2 rounded-xl bg-hvac-700 text-white text-sm font-semibold">พิมพ์ / บันทึก PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Error Codes Database -->
+  <script src="./error-codes.js"></script>
+
+  <!-- Main App Script -->
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        settings: 'purong_airpro_settings_v1',
+        docs: 'purong_airpro_docs_v1',
+        btuList: 'purong_airpro_btu_list_v1'
+      };
+      const TAB_TITLES = {
+        'tab-calc': 'คำนวณขนาดแอร์ (BTU)',
+        'tab-inverter': 'เทียบค่าไฟ Inverter',
+        'tab-standard': 'ตารางมาตรฐาน',
+        'tab-docs': 'งานบริการ & ออกเอกสาร (QT / DP / RC)',
+        'tab-errors': 'อาการเสีย (โค้ดเสีย 21 ยี่ห้อ)',
+        'tab-cable': 'คำนวณเบอร์สายไฟ (A/W)',
+        'tab-settings': 'ตั้งค่าระบบ & สำรองข้อมูล'
+      };
+      const WARRANTIES = {
+        install: 'รับประกันงานติดตั้ง 1 ปี / คอมเพรสเซอร์และอะไหล่ตามเงื่อนไขผู้ผลิต',
+        repair: 'รับประกันงานซ่อมและอะไหล่ที่เปลี่ยน 90 วัน นับจากวันที่ส่งมอบงาน',
+        clean: 'รับประกันงานล้างแอร์ (น้ำหยด/เสียงดังจากการล้าง) 30 วัน'
+      };
+      const DOC_LABELS = { QT: 'ใบเสนอราคา (QT)', DP: 'ใบมัดจำ (DP)', RC: 'ใบเสร็จรับเงิน (RC)' };
+
+      let currentDocType = 'QT';
+      let currentHistFilter = 'ALL';
+      let docItems = [{ desc: 'ค่าบริการล้างแอร์ติดผนัง 9,000–12,000 BTU', qty: 1, price: 600 }];
+      let sigData = { left: '', right: '' };
+      let activeSigSide = 'left';
+      let drawing = false;
+
+      const $ = id => document.getElementById(id);
+      const money = n => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const readJSON = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fb)); } catch (e) { return fb; } };
+      const writeJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+      function getSettings() {
+        return readJSON(STORAGE_KEYS.settings, {
+          company: 'PUROnG AirPro & Service',
+          phone: '',
+          addr: '',
+          tax: '',
+          signer: ''
+        });
+      }
+      function loadSettingsToForm() {
+        const s = getSettings();
+        $('set-company').value = s.company || 'PUROnG AirPro & Service';
+        $('set-phone').value = s.phone || '';
+        $('set-addr').value = s.addr || '';
+        $('set-tax').value = s.tax || '';
+        $('set-signer').value = s.signer || '';
+        if (!$('doc-sig-left-name').value && s.signer) $('doc-sig-left-name').value = s.signer;
+      }
+
+      function openDrawer() { $('nav-drawer').classList.remove('-translate-x-full'); $('nav-overlay').classList.remove('hidden'); }
+      function closeDrawer() { $('nav-drawer').classList.add('-translate-x-full'); $('nav-overlay').classList.add('hidden'); }
+      function openModal(id) { $(id).classList.add('open'); }
+      function closeModal(id) { $(id).classList.remove('open'); }
+
+      function switchTab(tabId) {
+        if (!TAB_TITLES[tabId]) tabId = 'tab-calc';
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        $(tabId).classList.remove('hidden');
+        $('header-subtitle').textContent = TAB_TITLES[tabId];
+        document.querySelectorAll('#nav-drawer .nav-tab-btn').forEach(b => {
+          const active = b.dataset.tab === tabId;
+          b.className = `nav-tab-btn w-full text-left px-3 py-2.5 rounded-xl ${active ? 'bg-hvac-50 text-hvac-900 font-medium' : 'text-slate-700 hover:bg-slate-100'}`;
+        });
+        document.querySelectorAll('.top-tab-btn').forEach(b => {
+          const active = b.dataset.tab === tabId;
+          b.className = `top-tab-btn px-3 py-1.5 rounded-lg ${active ? 'bg-hvac-600 text-white font-medium' : 'bg-hvac-800 text-hvac-100 hover:bg-hvac-700'}`;
+        });
+        if (tabId === 'tab-errors') renderErrors();
+        closeDrawer();
+      }
+
+      // Phone auto-hyphen
+      function formatPhone(val) {
+        const d = val.replace(/\D/g, '').slice(0, 10);
+        if (d.length <= 3) return d;
+        if (d.length <= 6) return d.slice(0, 3) + '-' + d.slice(3);
+        return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+      }
+
+      // BTU Calc
+      function calcBtu() {
+        const w = parseFloat($('room-w').value) || 0;
+        const l = parseFloat($('room-l').value) || 0;
+        const f = parseFloat($('room-factor').value) || 800;
+        const area = w * l;
+        const raw = area * f;
+        const sizes = [9000, 12000, 18000, 24000, 30000, 36000, 48000, 60000];
+        const rec = sizes.find(s => s >= raw) || 60000;
+        $('room-area').value = area ? area.toFixed(1).replace(/\.0$/, '') : '0';
+        $('btu-raw').textContent = `${Math.round(raw).toLocaleString()} BTU`;
+        $('btu-rec').textContent = `${rec.toLocaleString()} BTU`;
+        return { name: $('room-name').value.trim() || 'พื้นที่ไม่ระบุชื่อ', w, l, area, raw: Math.round(raw), rec };
+      }
+
+      function renderBtuList() {
+        const list = readJSON(STORAGE_KEYS.btuList, []);
+        $('btu-saved-wrap').classList.toggle('hidden', list.length === 0);
+        $('btu-saved-body').innerHTML = list.map((it, i) => `
+          <tr>
+            <td class="p-2 border">${it.name}</td>
+            <td class="p-2 border">${it.w} × ${it.l}</td>
+            <td class="p-2 border">${it.area.toFixed(1)}</td>
+            <td class="p-2 border">${it.raw.toLocaleString()}</td>
+            <td class="p-2 border font-semibold text-hvac-800">${it.rec.toLocaleString()} BTU</td>
+            <td class="p-2 border text-center"><button type="button" data-del-btu="${i}" class="text-rose-600 text-xs hover:underline">ลบ</button></td>
+          </tr>
+        `).join('');
+      }
+
+      // Inverter Calc
+      function calcInverter() {
+        const btu = parseFloat($('inv-btu').value) || 18000;
+        const hrs = parseFloat($('inv-hrs').value) || 10;
+        const rate = parseFloat($('inv-rate').value) || 4.5;
+        const diff = parseFloat($('inv-diff').value) || 0;
+        const fixedKw = btu / 10500;
+        const invKw = fixedKw * 0.68;
+        const fMo = fixedKw * hrs * 30 * rate;
+        const iMo = invKw * hrs * 30 * rate;
+        const saveMo = Math.max(0, fMo - iMo);
+        const paybackMo = saveMo > 0 ? Math.ceil(diff / saveMo) : 0;
+        $('inv-fixed-mo').textContent = `${Math.round(fMo).toLocaleString()} บ./เดือน`;
+        $('inv-fixed-yr').textContent = `~${Math.round(fMo * 12).toLocaleString()} บาท/ปี`;
+        $('inv-new-mo').textContent = `${Math.round(iMo).toLocaleString()} บ./เดือน`;
+        $('inv-new-yr').textContent = `~${Math.round(iMo * 12).toLocaleString()} บาท/ปี`;
+        $('inv-save-mo').textContent = `${Math.round(saveMo).toLocaleString()} บ./เดือน`;
+        $('inv-payback').textContent = diff > 0 && saveMo > 0 ? `คืนทุนโดยประมาณ ${paybackMo} เดือน (~${(paybackMo / 12).toFixed(1)} ปี)` : `ประหยัดปีละ ~${Math.round(saveMo * 12).toLocaleString()} บาท`;
+      }
+
+      // Cable Calc
+      function calcCable() {
+        const w = parseFloat($('cable-w').value) || 0;
+        const v = parseFloat($('cable-v').value) || 220;
+        const pf = parseFloat($('cable-pf').value) || 0.9;
+        const amp = v === 380 ? (w / (1.732 * v * pf)) : (w / (v * pf));
+        const wire = amp <= 15 ? '2.5 sq.mm' : amp <= 24 ? '4.0 sq.mm' : amp <= 32 ? '6.0 sq.mm' : amp <= 45 ? '10 sq.mm' : '16 sq.mm';
+        const brk = amp <= 12 ? '16A' : amp <= 16 ? '20A' : amp <= 20 ? '25A' : amp <= 26 ? '32A' : amp <= 32 ? '40A' : '50A';
+        $('cable-result').textContent = `กระแสโดยประมาณ ${amp.toFixed(2)} A → แนะนำสาย THW/IEC01 ขนาด ${wire} และเบรกเกอร์ ${brk}`;
+      }
+
+      // Document Helpers
+      function genDocNo(type) {
+        const d = new Date();
+        const ym = d.getFullYear().toString() + String(d.getMonth() + 1).padStart(2, '0');
+        const seq = String(readJSON(STORAGE_KEYS.docs, []).length + 1).padStart(3, '0');
+        return `${type}-${ym}-${seq}`;
+      }
+      function setDocType(type, updateNo = true) {
+        currentDocType = type;
+        document.querySelectorAll('.doc-type-btn').forEach(b => {
+          const active = b.dataset.doctype === type;
+          b.className = `doc-type-btn py-2.5 px-4 rounded-xl font-semibold text-sm ${active ? 'bg-hvac-600 text-white border border-hvac-600' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'}`;
+        });
+        if (updateNo) $('doc-no').value = genDocNo(type);
+      }
+
+      function renderDocItems() {
+        $('doc-items-list').innerHTML = docItems.map((it, i) => `
+          <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200">
+            <input type="text" data-item-idx="${i}" data-field="desc" value="${it.desc.replace(/"/g, '&quot;')}" placeholder="รายละเอียดรายการ" class="col-span-12 sm:col-span-6 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm" />
+            <input type="number" min="1" data-item-idx="${i}" data-field="qty" value="${it.qty}" class="col-span-4 sm:col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right" />
+            <input type="number" min="0" data-item-idx="${i}" data-field="price" value="${it.price}" class="col-span-5 sm:col-span-3 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right" />
+            <button type="button" data-del-item="${i}" class="col-span-3 sm:col-span-1 text-center text-rose-600 text-xs font-medium hover:underline">ลบ</button>
+          </div>
+        `).join('');
+        calcDocTotals();
+      }
+      function calcDocTotals() {
+        const sub = docItems.reduce((s, it) => s + (Number(it.qty || 0) * Number(it.price || 0)), 0);
+        const disc = Math.max(0, parseFloat($('doc-discount').value) || 0);
+        const afterDisc = Math.max(0, sub - disc);
+        const vat = $('doc-vat-toggle').checked ? afterDisc * 0.07 : 0;
+        const grand = afterDisc + vat;
+        $('doc-grand-total').textContent = `${money(grand)} บาท`;
+        return { sub, disc, vat, grand };
+      }
+
+      function buildDocObject() {
+        const totals = calcDocTotals();
+        return {
+          type: currentDocType,
+          docNo: $('doc-no').value.trim() || genDocNo(currentDocType),
+          date: $('doc-date').value || new Date().toISOString().slice(0, 10),
+          category: $('doc-category').value,
+          custName: $('doc-cust-name').value.trim(),
+          custPhone: $('doc-cust-phone').value.trim(),
+          custAddr: $('doc-cust-addr').value.trim(),
+          custTax: $('doc-cust-tax').value.trim(),
+          items: JSON.parse(JSON.stringify(docItems)),
+          discount: totals.disc,
+          useVat: $('doc-vat-toggle').checked,
+          totals,
+          note: $('doc-note').value.trim(),
+          sigLeftName: $('doc-sig-left-name').value.trim(),
+          sigRightName: $('doc-sig-right-name').value.trim(),
+          sigLeft: sigData.left,
+          sigRight: sigData.right
+        };
+      }
+
+      function renderDocHTML(d) {
+        const s = getSettings();
+        const rows = d.items.map((it, idx) => `
+          <tr>
+            <td class="border p-2 text-center">${idx + 1}</td>
+            <td class="border p-2">${it.desc}</td>
+            <td class="border p-2 text-right">${it.qty}</td>
+            <td class="border p-2 text-right">${money(it.price)}</td>
+            <td class="border p-2 text-right">${money(it.qty * it.price)}</td>
+          </tr>
+        `).join('');
+        return `
+          <div class="space-y-4">
+            <div class="flex justify-between items-start border-b pb-3">
+              <div>
+                <div class="text-lg font-bold text-hvac-900">${s.company || 'PUROnG AirPro & Service'}</div>
+                <div class="text-xs text-slate-600">${s.addr || ''} ${s.phone ? ' | โทร. ' + s.phone : ''}</div>
+                ${s.tax ? `<div class="text-xs text-slate-600">เลขผู้เสียภาษี: ${s.tax}</div>` : ''}
+              </div>
+              <div class="text-right">
+                <div class="text-base font-bold text-hvac-800">${DOC_LABELS[d.type]}</div>
+                <div class="text-xs">เลขที่: ${d.docNo}</div>
+                <div class="text-xs">วันที่: ${d.date}</div>
+              </div>
+            </div>
+            <div class="text-xs space-y-0.5 bg-slate-50 p-3 rounded-lg border">
+              <div><strong>ลูกค้า:</strong> ${d.custName || '-'} ${d.custPhone ? ' | โทร. ' + d.custPhone : ''}</div>
+              <div><strong>ที่อยู่:</strong> ${d.custAddr || '-'}</div>
+              ${d.custTax ? `<div><strong>เลขผู้เสียภาษี:</strong> ${d.custTax}</div>` : ''}
+            </div>
+            <table class="w-full border-collapse text-xs">
+              <thead><tr class="bg-slate-100"><th class="border p-2">#</th><th class="border p-2 text-left">รายการ</th><th class="border p-2 text-right">จำนวน</th><th class="border p-2 text-right">ราคา/หน่วย</th><th class="border p-2 text-right">รวม</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+            <div class="flex justify-end">
+              <div class="w-64 text-xs space-y-1">
+                <div class="flex justify-between"><span>รวมเป็นเงิน</span><span>${money(d.totals.sub)}</span></div>
+                ${d.totals.disc > 0 ? `<div class="flex justify-between"><span>ส่วนลด</span><span>-${money(d.totals.disc)}</span></div>` : ''}
+                ${d.useVat ? `<div class="flex justify-between"><span>VAT 7%</span><span>${money(d.totals.vat)}</span></div>` : ''}
+                <div class="flex justify-between font-bold text-sm border-t pt-1 text-hvac-900"><span>ยอดสุทธิ</span><span>${money(d.totals.grand)} บาท</span></div>
+              </div>
+            </div>
+            ${d.note ? `<div class="text-xs border rounded-lg p-2.5 bg-slate-50"><strong>หมายเหตุ / การรับประกัน:</strong> ${d.note}</div>` : ''}
+            <div class="grid grid-cols-2 gap-6 pt-6 text-center text-xs">
+              <div class="space-y-1">
+                <div class="h-14 flex items-end justify-center">${d.sigLeft ? `<img src="${d.sigLeft}" class="max-h-14" />` : '<span class="text-slate-300">................................</span>'}</div>
+                <div class="border-t border-slate-400 pt-1">(${d.sigLeftName || 'ผู้เสนอราคา / ผู้รับเงิน'})</div>
+              </div>
+              <div class="space-y-1">
+                <div class="h-14 flex items-end justify-center">${d.sigRight ? `<img src="${d.sigRight}" class="max-h-14" />` : '<span class="text-slate-300">................................</span>'}</div>
+                <div class="border-t border-slate-400 pt-1">(${d.sigRightName || 'ลูกค้า / ผู้อนุมัติ'})</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function buildLineText(d) {
+        const s = getSettings();
+        const itemsText = d.items.map((it, i) => `${i + 1}. ${it.desc} x${it.qty} = ${money(it.qty * it.price)}`).join('\n');
+        return [
+          `${s.company || 'PUROnG AirPro & Service'}`,
+          `เอกสาร: ${DOC_LABELS[d.type]}`,
+          `เลขที่: ${d.docNo} | วันที่: ${d.date}`,
+          `ลูกค้า: ${d.custName || '-'} (${d.custPhone || '-'})`,
+          itemsText,
+          `ยอดสุทธิ: ${money(d.totals.grand)} บาท`,
+          d.note ? `หมายเหตุ: ${d.note}` : ''
+        ].filter(Boolean).join('\n');
+      }
+
+      function loadDocIntoForm(d) {
+        setDocType(d.type, false);
+        $('doc-no').value = d.docNo || genDocNo(d.type);
+        $('doc-date').value = d.date || new Date().toISOString().slice(0, 10);
+        $('doc-category').value = d.category || 'install';
+        $('doc-cust-name').value = d.custName || '';
+        $('doc-cust-phone').value = d.custPhone || '';
+        $('doc-cust-addr').value = d.custAddr || '';
+        $('doc-cust-tax').value = d.custTax || '';
+        docItems = Array.isArray(d.items) && d.items.length ? JSON.parse(JSON.stringify(d.items)) : [{ desc: '', qty: 1, price: 0 }];
+        $('doc-discount').value = d.discount || 0;
+        $('doc-vat-toggle').checked = !!d.useVat;
+        $('doc-note').value = d.note || '';
+        $('doc-sig-left-name').value = d.sigLeftName || '';
+        $('doc-sig-right-name').value = d.sigRightName || '';
+        sigData.left = d.sigLeft || '';
+        sigData.right = d.sigRight || '';
+        $('sig-left-status').textContent = sigData.left ? 'มีลายเซ็นแล้ว' : 'ยังไม่มีลายเซ็น';
+        $('sig-right-status').textContent = sigData.right ? 'มีลายเซ็นแล้ว' : 'ยังไม่มีลายเซ็น';
+        renderDocItems();
+      }
+
+      function updateHistoryBadge() {
+        $('doc-history-count').textContent = readJSON(STORAGE_KEYS.docs, []).length;
+      }
+
+      function renderDocHistory() {
+        const docs = readJSON(STORAGE_KEYS.docs, []);
+        const q = ($('doc-history-search').value || '').trim().toLowerCase();
+        const filtered = docs.filter((d, i) => {
+          d._idx = i;
+          if (currentHistFilter !== 'ALL' && d.type !== currentHistFilter) return false;
+          if (q) {
+            const hay = `${d.docNo} ${d.custName} ${d.custPhone} ${d.type}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        if (!filtered.length) {
+          $('doc-history-list').innerHTML = '<div class="text-slate-500 text-center py-6">ไม่พบประวัติเอกสาร</div>';
+          return;
+        }
+        $('doc-history-list').innerHTML = filtered.map(d => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+            <div class="flex flex-wrap justify-between gap-2">
+              <div><span class="px-2 py-0.5 rounded bg-hvac-100 text-hvac-900 font-bold text-xs">${d.type}</span> <strong class="ml-1">${d.docNo}</strong> <span class="text-xs text-slate-500">(${d.date})</span></div>
+              <div class="font-bold text-hvac-900">${money(d.totals ? d.totals.grand : 0)} บ.</div>
+            </div>
+            <div class="text-xs text-slate-600">${d.custName || 'ไม่ระบุชื่อ'} | ${d.custPhone || '-'}</div>
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <button type="button" data-hist-edit="${d._idx}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100">เปิดแก้ไข</button>
+              ${d.type !== 'RC' ? `<button type="button" data-hist-rc="${d._idx}" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-medium hover:bg-amber-200">เปลี่ยนเป็นใบเสร็จ (RC)</button>` : ''}
+              <button type="button" data-hist-dup="${d._idx}" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 hover:bg-sky-200">คัดลอกซ้ำ</button>
+              <button type="button" data-hist-del="${d._idx}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100">ลบ</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderCustHistory() {
+        const docs = readJSON(STORAGE_KEYS.docs, []);
+        const map = new Map();
+        docs.forEach(d => {
+          const key = `${d.custName}|${d.custPhone}`;
+          if ((d.custName || d.custPhone) && !map.has(key)) map.set(key, d);
+        });
+        const q = ($('cust-search').value || '').trim().toLowerCase();
+        const items = Array.from(map.values()).filter(c => !q || `${c.custName} ${c.custPhone} ${c.custAddr}`.toLowerCase().includes(q));
+        if (!items.length) {
+          $('cust-list').innerHTML = '<div class="text-slate-500 text-center py-6">ยังไม่มีประวัติลูกค้า</div>';
+          return;
+        }
+        $('cust-list').innerHTML = items.map(c => `
+          <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2 hover:bg-hvac-50">
+            <div class="text-xs">
+              <div class="font-bold text-slate-900 text-sm">${c.custName || '-'}</div>
+              <div>โทร: ${c.custPhone || '-'} | ${c.custAddr || '-'}</div>
+            </div>
+            <button type="button" data-pick-cust="${encodeURIComponent(JSON.stringify({ n: c.custName, p: c.custPhone, a: c.custAddr, t: c.custTax }))}" class="px-3 py-1.5 rounded-lg bg-hvac-700 text-white text-xs font-medium">เลือก</button>
+          </div>
+        `).join('');
+      }
+
+      // Error Codes Tab (reads ERROR_BRANDS & ERROR_CODES from error-codes.js)
+      function initErrorFilters() {
+        const brands = (typeof ERROR_BRANDS !== 'undefined' && Array.isArray(ERROR_BRANDS)) ? ERROR_BRANDS : [];
+        $('err-brand-select').innerHTML = `<option value="">ทุกยี่ห้อ (${brands.length} ยี่ห้อ)</option>` + brands.map(b => `<option value="${b}">${b}</option>`).join('');
+        populateErrorCodes();
+      }
+      function populateErrorCodes() {
+        const brand = $('err-brand-select').value;
+        const codes = (typeof ERROR_CODES !== 'undefined' && Array.isArray(ERROR_CODES)) ? ERROR_CODES : [];
+        const list = brand ? codes.filter(c => c.brand === brand) : codes;
+        $('err-code-select').innerHTML = '<option value="">ทุกโค้ด / อาการเสีย</option>' + list.map(c => `<option value="${c.code}">${c.brand} — ${c.code}</option>`).join('');
+      }
+      function renderErrors() {
+        const codes = (typeof ERROR_CODES !== 'undefined' && Array.isArray(ERROR_CODES)) ? ERROR_CODES : [];
+        const brand = $('err-brand-select').value;
+        const code = $('err-code-select').value;
+        const q = ($('err-search').value || '').trim().toLowerCase();
+        const items = codes.filter(it => {
+          if (brand && it.brand !== brand) return false;
+          if (code && it.code !== code) return false;
+          if (q) {
+            const hay = `${it.brand} ${it.code} ${it.symptom} ${it.solution} ${it.check} ${it.repair}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        $('err-count-badge').textContent = `${items.length.toLocaleString()} รายการ`;
+        if (!items.length) {
+          $('err-list').innerHTML = '<div class="col-span-full text-slate-500 text-sm py-4">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</div>';
+          return;
+        }
+        $('err-list').innerHTML = items.slice(0, 120).map(it => `
+          <article class="rounded-xl border border-slate-200 p-4 bg-slate-50 space-y-1.5 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-hvac-900">${it.code}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-hvac-100 text-hvac-800 font-semibold">${it.brand}</span>
+            </div>
+            <div><span class="font-semibold text-slate-800">อาการเสีย:</span> ${it.symptom}</div>
+            <div><span class="font-semibold text-slate-800">แนวทางแก้ไข:</span> ${it.solution}</div>
+            <div><span class="font-semibold text-slate-800">จุดตรวจสอบ:</span> ${it.check}</div>
+            <div><span class="font-semibold text-slate-800">จุดตรวจซ่อม:</span> ${it.repair}</div>
+          </article>
+        `).join('');
+      }
+
+      // Signature Canvas
+      const canvas = $('sig-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#0f172a';
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: (pt.clientX - rect.left) * (canvas.width / rect.width), y: (pt.clientY - rect.top) * (canvas.height / rect.height) };
+      }
+      function startDraw(e) { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+      function moveDraw(e) { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+      function endDraw() { drawing = false; }
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', moveDraw, { passive: false });
+      canvas.addEventListener('touchend', endDraw);
+
+      // Event Delegation
+      document.addEventListener('click', e => {
+        if (e.target.closest('#btn-menu-toggle')) return openDrawer();
+        if (e.target.closest('#btn-menu-close') || e.target.id === 'nav-overlay') return closeDrawer();
+        const tabBtn = e.target.closest('[data-tab]');
+        if (tabBtn) return switchTab(tabBtn.dataset.tab);
+        const closeBtn = e.target.closest('[data-close]');
+        if (closeBtn) return closeModal(closeBtn.dataset.close);
+        const dtBtn = e.target.closest('.doc-type-btn');
+        if (dtBtn) return setDocType(dtBtn.dataset.doctype, true);
+        const delBtu = e.target.closest('[data-del-btu]');
+        if (delBtu) {
+          const list = readJSON(STORAGE_KEYS.btuList, []);
+          list.splice(parseInt(delBtu.dataset.delBtu, 10), 1);
+          writeJSON(STORAGE_KEYS.btuList, list);
+          return renderBtuList();
+        }
+        const delItem = e.target.closest('[data-del-item]');
+        if (delItem) {
+          if (docItems.length > 1) docItems.splice(parseInt(delItem.dataset.delItem, 10), 1);
+          return renderDocItems();
+        }
+        const sigBtn = e.target.closest('.btn-open-sig');
+        if (sigBtn) {
+          activeSigSide = sigBtn.dataset.sigside;
+          $('sig-modal-title').textContent = activeSigSide === 'left' ? 'ลายเซ็นผู้เสนอราคา / ผู้รับเงิน' : 'ลายเซ็นลูกค้า / ผู้อนุมัติ';
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          return openModal('sig-modal');
+        }
+        const hfBtn = e.target.closest('.hist-filter-btn');
+        if (hfBtn) {
+          currentHistFilter = hfBtn.dataset.histfilter;
+          document.querySelectorAll('.hist-filter-btn').forEach(b => {
+            const active = b.dataset.histfilter === currentHistFilter;
+            b.className = `hist-filter-btn px-3 py-1.5 rounded-lg font-medium ${active ? 'bg-hvac-700 text-white' : 'bg-slate-100 text-slate-700'}`;
+          });
+          return renderDocHistory();
+        }
+        const hEdit = e.target.closest('[data-hist-edit]');
+        if (hEdit) {
+          const docs = readJSON(STORAGE_KEYS.docs, []);
+          loadDocIntoForm(docs[parseInt(hEdit.dataset.histEdit, 10)]);
+          return closeModal('doc-history-modal');
+        }
+        const hRc = e.target.closest('[data-hist-rc]');
+        if (hRc) {
+          const docs = readJSON(STORAGE_KEYS.docs, []);
+          const src = docs[parseInt(hRc.dataset.histRc, 10)];
+          if (src) {
+            const refNo = src.docNo || src.type;
+            loadDocIntoForm({
+              ...src,
+              type: 'RC',
+              docNo: genDocNo('RC'),
+              date: new Date().toISOString().slice(0, 10),
+              note: `${src.note || ''}\nอ้างอิงเอกสารเดิม: ${refNo}`.trim()
+            });
+          }
+          return closeModal('doc-history-modal');
+        }
+        const hDup = e.target.closest('[data-hist-dup]');
+        if (hDup) {
+          const docs = readJSON(STORAGE_KEYS.docs, []);
+          const src = docs[parseInt(hDup.dataset.histDup, 10)];
+          if (src) loadDocIntoForm({ ...src, docNo: genDocNo(src.type), date: new Date().toISOString().slice(0, 10) });
+          return closeModal('doc-history-modal');
+        }
+        const hDel = e.target.closest('[data-hist-del]');
+        if (hDel) {
+          const docs = readJSON(STORAGE_KEYS.docs, []);
+          docs.splice(parseInt(hDel.dataset.histDel, 10), 1);
+          writeJSON(STORAGE_KEYS.docs, docs);
+          updateHistoryBadge();
+          return renderDocHistory();
+        }
+        const pickCust = e.target.closest('[data-pick-cust]');
+        if (pickCust) {
+          const c = JSON.parse(decodeURIComponent(pickCust.dataset.pickCust));
+          $('doc-cust-name').value = c.n || '';
+          $('doc-cust-phone').value = c.p || '';
+          $('doc-cust-addr').value = c.a || '';
+          $('doc-cust-tax').value = c.t || '';
+          return closeModal('cust-modal');
+        }
+      });
+
+      document.addEventListener('input', e => {
+        if (e.target.matches('[data-item-idx]')) {
+          const idx = parseInt(e.target.dataset.itemIdx, 10);
+          const f = e.target.dataset.field;
+          docItems[idx][f] = f === 'desc' ? e.target.value : (parseFloat(e.target.value) || 0);
+          calcDocTotals();
+        }
+      });
+
+      // Bindings
+      ['room-w', 'room-l', 'room-factor'].forEach(id => $(id).addEventListener('input', calcBtu));
+      ['inv-btu', 'inv-hrs', 'inv-rate', 'inv-diff'].forEach(id => $(id).addEventListener('input', calcInverter));
+      ['cable-w', 'cable-v', 'cable-pf'].forEach(id => $(id).addEventListener('input', calcCable));
+      $('doc-cust-phone').addEventListener('input', e => { e.target.value = formatPhone(e.target.value); });
+      $('doc-category').addEventListener('change', e => { $('doc-note').value = WARRANTIES[e.target.value] || ''; });
+      $('doc-discount').addEventListener('input', calcDocTotals);
+      $('doc-vat-toggle').addEventListener('change', calcDocTotals);
+
+      $('btn-add-btu-item').addEventListener('click', () => {
+        const list = readJSON(STORAGE_KEYS.btuList, []);
+        list.push(calcBtu());
+        writeJSON(STORAGE_KEYS.btuList, list);
+        renderBtuList();
+      });
+      $('btn-clear-btu-list').addEventListener('click', () => { localStorage.removeItem(STORAGE_KEYS.btuList); renderBtuList(); });
+      $('btn-send-btu-doc').addEventListener('click', () => {
+        const r = calcBtu();
+        docItems.push({ desc: `งานติดตั้ง/จำหน่ายแอร์ขนาด ${r.rec.toLocaleString()} BTU (${r.name})`, qty: 1, price: 0 });
+        renderDocItems();
+        setDocType('QT', true);
+        switchTab('tab-docs');
+      });
+
+      $('btn-add-doc-item').addEventListener('click', () => { docItems.push({ desc: '', qty: 1, price: 0 }); renderDocItems(); });
+      $('btn-save-doc').addEventListener('click', () => {
+        const d = buildDocObject();
+        const docs = readJSON(STORAGE_KEYS.docs, []);
+        docs.unshift(d);
+        writeJSON(STORAGE_KEYS.docs, docs);
+        updateHistoryBadge();
+        alert(`บันทึกเอกสาร ${d.docNo} เรียบร้อยแล้ว`);
+      });
+      $('btn-open-doc-history').addEventListener('click', () => { renderDocHistory(); openModal('doc-history-modal'); });
+      $('doc-history-search').addEventListener('input', renderDocHistory);
+      $('btn-open-cust-modal').addEventListener('click', () => { renderCustHistory(); openModal('cust-modal'); });
+      $('cust-search').addEventListener('input', renderCustHistory);
+
+      $('btn-sig-clear').addEventListener('click', () => ctx.clearRect(0, 0, canvas.width, canvas.height));
+      $('btn-sig-save').addEventListener('click', () => {
+        sigData[activeSigSide] = canvas.toDataURL('image/png');
+        $(activeSigSide === 'left' ? 'sig-left-status' : 'sig-right-status').textContent = 'มีลายเซ็นแล้ว';
+        closeModal('sig-modal');
+      });
+
+      $('btn-review-doc').addEventListener('click', () => {
+        const html = renderDocHTML(buildDocObject());
+        $('doc-review-content').innerHTML = html;
+        $('print-area').innerHTML = html;
+        openModal('doc-review-modal');
+      });
+      const doCopyLine = () => {
+        const txt = buildLineText(buildDocObject());
+        navigator.clipboard.writeText(txt).then(() => alert('คัดลอกข้อความสำหรับส่ง LINE เรียบร้อยแล้ว')).catch(() => alert(txt));
+      };
+      $('btn-copy-line').addEventListener('click', doCopyLine);
+      $('btn-review-line').addEventListener('click', doCopyLine);
+      const doPrint = () => {
+        $('print-area').innerHTML = renderDocHTML(buildDocObject());
+        closeModal('doc-review-modal');
+        window.print();
+      };
+      $('btn-print-doc').addEventListener('click', doPrint);
+      $('btn-review-print').addEventListener('click', doPrint);
+
+      $('err-brand-select').addEventListener('change', () => { populateErrorCodes(); renderErrors(); });
+      $('err-code-select').addEventListener('change', renderErrors);
+      $('err-search').addEventListener('input', renderErrors);
+
+      $('btn-save-settings').addEventListener('click', () => {
+        writeJSON(STORAGE_KEYS.settings, {
+          company: $('set-company').value.trim() || 'PUROnG AirPro & Service',
+          phone: $('set-phone').value.trim(),
+          addr: $('set-addr').value.trim(),
+          tax: $('set-tax').value.trim(),
+          signer: $('set-signer').value.trim()
+        });
+        alert('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+      });
+      $('btn-export-json').addEventListener('click', () => {
+        const payload = {
+          settings: getSettings(),
+          docs: readJSON(STORAGE_KEYS.docs, []),
+          btuList: readJSON(STORAGE_KEYS.btuList, [])
+        };
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+        a.download = 'purong-airpro-backup.json';
+        a.click();
+      });
+      $('input-import-json').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (data.settings) writeJSON(STORAGE_KEYS.settings, data.settings);
+            if (Array.isArray(data.docs)) writeJSON(STORAGE_KEYS.docs, data.docs);
+            if (Array.isArray(data.btuList)) writeJSON(STORAGE_KEYS.btuList, data.btuList);
+            loadSettingsToForm(); updateHistoryBadge(); renderBtuList();
+            alert('กู้คืนข้อมูลเรียบร้อยแล้ว');
+          } catch (err) { alert('ไฟล์ JSON ไม่ถูกต้อง'); }
+        };
+        reader.readAsText(file);
+      });
+      $('btn-clear-all').addEventListener('click', () => {
+        if (confirm('ยืนยันการล้างประวัติเอกสารทั้งหมด?')) {
+          localStorage.removeItem(STORAGE_KEYS.docs);
+          updateHistoryBadge();
+        }
+      });
+
+      // Init
+      $('doc-date').value = new Date().toISOString().slice(0, 10);
+      $('doc-no').value = genDocNo('QT');
+      $('doc-note').value = WARRANTIES.install;
+      loadSettingsToForm();
+      calcBtu();
+      renderBtuList();
+      calcInverter();
+      calcCable();
+      renderDocItems();
+      updateHistoryBadge();
+      initErrorFilters();
+      renderErrors();
+    })();
+  </script>
+</body>
+</html>
