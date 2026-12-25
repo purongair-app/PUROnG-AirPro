@@ -917,49 +917,93 @@
         `).join('');
       }
 
-      // Error Codes Tab (reads ERROR_BRANDS & ERROR_CODES from error-codes.js)
+      // Error Codes Tab (reads ERROR_BRANDS, window.ERROR_CODES_BY_BRAND, ERROR_CODES from error-codes.js)
+      function getCodesByBrandSafe(brand) {
+        const cleanBrand = String(brand || '').trim();
+        const map = (window.ERROR_CODES_BY_BRAND && typeof window.ERROR_CODES_BY_BRAND === 'object')
+          ? window.ERROR_CODES_BY_BRAND
+          : null;
+        const flat = (typeof ERROR_CODES !== 'undefined' && Array.isArray(ERROR_CODES)) ? ERROR_CODES : [];
+
+        if (!cleanBrand) {
+          if (map) {
+            return Object.values(map).reduce((acc, arr) => Array.isArray(arr) ? acc.concat(arr) : acc, []);
+          }
+          return flat;
+        }
+        if (map && Array.isArray(map[cleanBrand])) {
+          return map[cleanBrand];
+        }
+        const lower = cleanBrand.toLowerCase();
+        if (map) {
+          const matchedKey = Object.keys(map).find(k => String(k).trim().toLowerCase() === lower);
+          if (matchedKey && Array.isArray(map[matchedKey])) return map[matchedKey];
+        }
+        return flat.filter(c => String((c && c.brand) || '').trim().toLowerCase() === lower);
+      }
+
       function initErrorFilters() {
-        const brands = (typeof ERROR_BRANDS !== 'undefined' && Array.isArray(ERROR_BRANDS)) ? ERROR_BRANDS : [];
-        $('err-brand-select').innerHTML = `<option value="">ทุกยี่ห้อ (${brands.length} ยี่ห้อ)</option>` + brands.map(b => `<option value="${b}">${b}</option>`).join('');
+        const map = (window.ERROR_CODES_BY_BRAND && typeof window.ERROR_CODES_BY_BRAND === 'object')
+          ? window.ERROR_CODES_BY_BRAND
+          : {};
+        const brands = (typeof ERROR_BRANDS !== 'undefined' && Array.isArray(ERROR_BRANDS) && ERROR_BRANDS.length)
+          ? ERROR_BRANDS
+          : Object.keys(map);
+        const sel = $('err-brand-select');
+        const totalCount = getCodesByBrandSafe('').length;
+        sel.innerHTML = `<option value="">ทุกยี่ห้อ (${brands.length} ยี่ห้อ / ${totalCount} รายการ)</option>` +
+          brands.map(b => `<option value="${b}">${b} (${getCodesByBrandSafe(b).length})</option>`).join('');
         populateErrorCodes();
       }
+
       function populateErrorCodes() {
         const brand = $('err-brand-select').value;
-        const codes = (typeof ERROR_CODES !== 'undefined' && Array.isArray(ERROR_CODES)) ? ERROR_CODES : [];
-        const list = brand ? codes.filter(c => c.brand === brand) : codes;
-        $('err-code-select').innerHTML = '<option value="">ทุกโค้ด / อาการเสีย</option>' + list.map(c => `<option value="${c.code}">${c.brand} — ${c.code}</option>`).join('');
+        const list = getCodesByBrandSafe(brand);
+        const codeSel = $('err-code-select');
+        codeSel.innerHTML = `<option value="">ทุกโค้ด / อาการเสีย (${list.length})</option>` +
+          list.map((c, idx) => `<option value="${idx}">${c.brand} — ${c.code}</option>`).join('');
+        codeSel.value = '';
       }
+
       function renderErrors() {
-        const codes = (typeof ERROR_CODES !== 'undefined' && Array.isArray(ERROR_CODES)) ? ERROR_CODES : [];
         const brand = $('err-brand-select').value;
-        const code = $('err-code-select').value;
+        const codeIdxRaw = $('err-code-select').value;
         const q = ($('err-search').value || '').trim().toLowerCase();
-        const items = codes.filter(it => {
-          if (brand && it.brand !== brand) return false;
-          if (code && it.code !== code) return false;
-          if (q) {
-            const hay = `${it.brand} ${it.code} ${it.symptom} ${it.solution} ${it.check} ${it.repair}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        });
+        let items = getCodesByBrandSafe(brand).slice();
+
+        if (codeIdxRaw !== '') {
+          const idx = parseInt(codeIdxRaw, 10);
+          if (!Number.isNaN(idx) && items[idx]) items = [items[idx]];
+        }
+        if (q) {
+          items = items.filter(it => {
+            const fixText = it.fix || it.solution || '';
+            const hay = `${it.brand} ${it.model || ''} ${it.code} ${it.symptom} ${fixText} ${it.check || ''} ${it.repair || ''}`.toLowerCase();
+            return hay.includes(q);
+          });
+        }
+
         $('err-count-badge').textContent = `${items.length.toLocaleString()} รายการ`;
         if (!items.length) {
           $('err-list').innerHTML = '<div class="col-span-full text-slate-500 text-sm py-4">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</div>';
           return;
         }
-        $('err-list').innerHTML = items.slice(0, 500).map(it => `
+        $('err-list').innerHTML = items.slice(0, 500).map(it => {
+          const fixText = it.fix || it.solution || '-';
+          return `
           <article class="rounded-xl border border-slate-200 p-4 bg-slate-50 space-y-1.5 text-sm">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-hvac-900">${it.code}</span>
               <span class="text-xs px-2 py-0.5 rounded-full bg-hvac-100 text-hvac-800 font-semibold">${it.brand}</span>
             </div>
+            ${it.model ? `<div class="text-xs text-slate-500">รุ่น: ${it.model}</div>` : ''}
             <div><span class="font-semibold text-slate-800">อาการเสีย:</span> ${it.symptom}</div>
-            <div><span class="font-semibold text-slate-800">แนวทางแก้ไข:</span> ${it.solution}</div>
-            <div><span class="font-semibold text-slate-800">จุดตรวจสอบ:</span> ${it.check}</div>
-            <div><span class="font-semibold text-slate-800">จุดตรวจซ่อม:</span> ${it.repair}</div>
+            <div><span class="font-semibold text-slate-800">แนวทางแก้ไข:</span> ${fixText}</div>
+            <div><span class="font-semibold text-slate-800">จุดตรวจสอบ:</span> ${it.check || '-'}</div>
+            <div><span class="font-semibold text-slate-800">จุดตรวจซ่อม:</span> ${it.repair || '-'}</div>
           </article>
-        `).join('');
+        `;
+        }).join('');
       }
 
       // Signature Canvas
@@ -1144,10 +1188,8 @@
       $('btn-review-print').addEventListener('click', doPrint);
 
       $('err-brand-select').addEventListener('change', () => {
-        const b = $('err-brand-select').value;
-        $('err-list').innerHTML = '<div class="col-span-full text-slate-500 text-sm py-4">กำลังโหลดข้อมูลโค้ดเสีย...</div>';
-        const p = b ? loadBrandErrorCodes(b) : loadAllBrandErrorCodes();
-        p.then(() => { populateErrorCodes(); renderErrors(); });
+        populateErrorCodes();
+        renderErrors();
       });
       $('err-code-select').addEventListener('change', renderErrors);
       $('err-search').addEventListener('input', renderErrors);
@@ -1208,7 +1250,8 @@
       renderDocItems();
       updateHistoryBadge();
       initErrorFilters();
-      loadAllBrandErrorCodes().then(() => { populateErrorCodes(); renderErrors(); });
+      populateErrorCodes();
+      renderErrors();
     })();
   </script>
 </body>
