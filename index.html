@@ -124,6 +124,24 @@
             </select>
           </label>
         </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-1">
+          <label class="block">
+            <span class="font-medium text-slate-700">บานประตูกระจก / หน้าต่างกระจก (บาน)</span>
+            <input id="btu-extra-glass" type="number" min="0" value="0" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">พื้นที่ใต้หลังคา / ฝ้าเพดานร้อน</span>
+            <select id="btu-extra-roof" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2">
+              <option value="0" selected>ไม่มี / มีห้องแอร์ด้านบน (+0)</option>
+              <option value="1500">ใต้หลังคาทั่วไป / ฝ้าทีบาร์ (+1,500 BTU)</option>
+              <option value="3000">ใต้หลังคาเมทัลชีท / แดดจัด (+3,000 BTU)</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">จำนวนคนใช้งาน (เกิน 2 คน +600)</span>
+            <input id="btu-extra-people" type="number" min="1" value="2" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" />
+          </label>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -333,6 +351,28 @@
             <span class="font-bold text-slate-800">4) เงื่อนไขการรับประกัน &amp; หมายเหตุท้ายเอกสาร</span>
             <textarea id="doc-note" rows="3" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
           </label>
+          <div class="rounded-xl border border-hvac-200 bg-hvac-50/60 p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="attach-std-scope" type="checkbox" checked class="w-4 h-4 rounded" />
+                <span class="font-semibold text-slate-800">แนบเงื่อนไขมาตรฐานท้ายเอกสาร</span>
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium cursor-pointer">
+                <input id="cond-install" type="checkbox" checked class="rounded" />
+                <span>เงื่อนไขงานติดตั้ง</span>
+              </label>
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium cursor-pointer">
+                <input id="cond-repair" type="checkbox" class="rounded" />
+                <span>เงื่อนไขงานซ่อม</span>
+              </label>
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium cursor-pointer">
+                <input id="cond-clean" type="checkbox" class="rounded" />
+                <span>เงื่อนไขงานล้าง</span>
+              </label>
+            </div>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
               <label class="block"><span class="text-xs text-slate-600">ชื่อผู้เสนอราคา / ผู้รับเงิน (ฝั่งซ้าย)</span><input id="doc-sig-left-name" type="text" placeholder="ชื่อช่าง / ผู้มีอำนาจ" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm" /></label>
@@ -588,14 +628,19 @@
         const w = parseFloat($('room-w').value) || 0;
         const l = parseFloat($('room-l').value) || 0;
         const f = parseFloat($('room-factor').value) || 800;
+        const glassCount = Math.max(0, parseFloat($('btu-extra-glass') ? $('btu-extra-glass').value : 0) || 0);
+        const roofBonus = parseFloat($('btu-extra-roof') ? $('btu-extra-roof').value : 0) || 0;
+        const peopleCount = Math.max(1, parseFloat($('btu-extra-people') ? $('btu-extra-people').value : 2) || 2);
+        const peopleBonus = peopleCount > 2 ? (peopleCount - 2) * 600 : 0;
+        const glassBonus = glassCount * 1000;
         const area = w * l;
-        const raw = area * f;
+        const raw = area * f + glassBonus + roofBonus + peopleBonus;
         const sizes = [9000, 12000, 18000, 24000, 30000, 36000, 48000, 60000];
         const rec = sizes.find(s => s >= raw) || 60000;
         $('room-area').value = area ? area.toFixed(1).replace(/\.0$/, '') : '0';
         $('btu-raw').textContent = `${Math.round(raw).toLocaleString()} BTU`;
         $('btu-rec').textContent = `${rec.toLocaleString()} BTU`;
-        return { name: $('room-name').value.trim() || 'พื้นที่ไม่ระบุชื่อ', w, l, area, raw: Math.round(raw), rec };
+        return { name: $('room-name').value.trim() || 'พื้นที่ไม่ระบุชื่อ', w, l, area, glassCount, roofBonus, peopleCount, raw: Math.round(raw), rec };
       }
 
       function renderBtuList() {
@@ -697,11 +742,25 @@
           useVat: $('doc-vat-toggle').checked,
           totals,
           note: $('doc-note').value.trim(),
+          attachStdScope: $('attach-std-scope') ? $('attach-std-scope').checked : true,
+          condInstall: $('cond-install') ? $('cond-install').checked : true,
+          condRepair: $('cond-repair') ? $('cond-repair').checked : false,
+          condClean: $('cond-clean') ? $('cond-clean').checked : false,
           sigLeftName: $('doc-sig-left-name').value.trim(),
           sigRightName: $('doc-sig-right-name').value.trim(),
           sigLeft: sigData.left,
           sigRight: sigData.right
         };
+      }
+
+      
+      function buildConditionText(d) {
+        if (d && d.attachStdScope === false) return '';
+        const lines = [];
+        if (d && d.condInstall) lines.push('• เงื่อนไขงานติดตั้ง: เดินท่อหุ้มฉนวน แวคคั่มระบบ และทดสอบกระแสไฟก่อนส่งมอบ');
+        if (d && d.condRepair) lines.push('• เงื่อนไขงานซ่อม: ตรวจเช็กอาการเสียด้วยเครื่องมือวัดและเปลี่ยนอะไหล่ตามรายการ');
+        if (d && d.condClean) lines.push('• เงื่อนไขงานล้าง: ล้างแผงคอยล์เย็น-ร้อน ถาดน้ำทิ้ง และตรวจการระบายน้ำ');
+        return lines.join('<br/>');
       }
 
       function renderDocHTML(d) {
@@ -746,7 +805,7 @@
                 <div class="flex justify-between font-bold text-sm border-t pt-1 text-hvac-900"><span>ยอดสุทธิ</span><span>${money(d.totals.grand)} บาท</span></div>
               </div>
             </div>
-            ${d.note ? `<div class="text-xs border rounded-lg p-2.5 bg-slate-50"><strong>หมายเหตุ / การรับประกัน:</strong> ${d.note}</div>` : ''}
+            ${(d.note || buildConditionText(d)) ? `<div class="text-xs border rounded-lg p-2.5 bg-slate-50 space-y-1">${d.note ? `<div><strong>หมายเหตุ / การรับประกัน:</strong> ${d.note}</div>` : ''}${buildConditionText(d) ? `<div class="text-[11px] text-slate-600 pt-1 border-t border-slate-200">${buildConditionText(d)}</div>` : ''}</div>` : ''}
             <div class="grid grid-cols-2 gap-6 pt-6 text-center text-xs">
               <div class="space-y-1">
                 <div class="h-14 flex items-end justify-center">${d.sigLeft ? `<img src="${d.sigLeft}" class="max-h-14" />` : '<span class="text-slate-300">................................</span>'}</div>
@@ -1020,7 +1079,7 @@
       });
 
       // Bindings
-      ['room-w', 'room-l', 'room-factor'].forEach(id => $(id).addEventListener('input', calcBtu));
+      ['room-w', 'room-l', 'room-factor', 'btu-extra-glass', 'btu-extra-roof', 'btu-extra-people'].forEach(id => { const el = $(id); if (el) el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', calcBtu); });
       ['inv-btu', 'inv-hrs', 'inv-rate', 'inv-diff'].forEach(id => $(id).addEventListener('input', calcInverter));
       ['cable-w', 'cable-v', 'cable-pf'].forEach(id => $(id).addEventListener('input', calcCable));
       $('doc-cust-phone').addEventListener('input', e => { e.target.value = formatPhone(e.target.value); });
