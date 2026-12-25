@@ -329,14 +329,19 @@
             <label class="block"><span class="text-slate-600">ชื่อลูกค้า / บริษัท</span><input id="doc-cust-name" type="text" placeholder="ระบุชื่อลูกค้าหรือบริษัท" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
             <label class="block"><span class="text-slate-600">เบอร์โทร (ใส่ขีดอัตโนมัติ)</span><input id="doc-cust-phone" type="tel" maxlength="12" placeholder="081-234-5678" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
           </div>
-          <!-- Thai Address Search (Restored) -->
+          <!-- Address Parts + Thai Address Search -> Combined into #doc-cust-addr -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <label class="block"><span class="text-slate-600">เลขที่ / บ้านเลขที่</span><input id="addr-house-no" type="text" placeholder="เช่น 12/3 หมู่ 4" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+            <label class="block"><span class="text-slate-600">ซอย</span><input id="addr-soi" type="text" placeholder="เช่น ซอยสุขุมวิท 5" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+            <label class="block"><span class="text-slate-600">ถนน</span><input id="addr-road" type="text" placeholder="เช่น ถนนระแงะมรรคา" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+          </div>
           <div class="space-y-2 text-sm">
             <label class="block text-xs font-semibold text-slate-700">ค้นหาที่อยู่ (ตำบล / อำเภอ / จังหวัด / รหัสไปรษณีย์)</label>
-            <input id="addr-search" type="text" placeholder="พิมพ์ค้นหา เช่น เมือง นราธิวาส หรือ 96000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="addr-search" type="text" placeholder="พิมพ์ค้นหา เช่น จะแนะ, ตันหยงมัส หรือ 96000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
             <select id="addr-select" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white"></select>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-            <label class="block sm:col-span-2"><span class="text-slate-600">ที่อยู่ / สถานที่หน้างาน</span><input id="doc-cust-addr" type="text" placeholder="บ้านเลขที่ ซอย ถนน ตำบล อำเภอ จังหวัด" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+            <label class="block sm:col-span-2"><span class="text-slate-600">ที่อยู่รวมกัน (สถานที่หน้างาน)</span><input id="doc-cust-addr" type="text" placeholder="ระบบจะรวม เลขที่ ซอย ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์ อัตโนมัติ" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-medium" /></label>
             <label class="block"><span class="text-slate-600">เลขผู้เสียภาษีลูกค้า (ถ้ามี)</span><input id="doc-cust-tax" type="text" placeholder="13 หลัก" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
           </div>
         </div>
@@ -1308,6 +1313,10 @@
         $('doc-cust-phone').value = '';
         $('doc-cust-addr').value = '';
         $('doc-cust-tax').value = '';
+        if ($('addr-house-no')) $('addr-house-no').value = '';
+        if ($('addr-soi')) $('addr-soi').value = '';
+        if ($('addr-road')) $('addr-road').value = '';
+        selectedAreaLabel = '';
         if ($('cust-history-select')) $('cust-history-select').value = '';
       });
       if ($('btn-cust-save')) $('btn-cust-save').addEventListener('click', () => {
@@ -1342,11 +1351,34 @@
         $('doc-cust-addr').value = c.address || '';
         $('doc-cust-tax').value = c.tax || '';
       });
+      let selectedAreaLabel = '';
+      function syncCombinedAddress() {
+        const houseNo = ($('addr-house-no') ? $('addr-house-no').value : '').trim();
+        const soiRaw = ($('addr-soi') ? $('addr-soi').value : '').trim();
+        const roadRaw = ($('addr-road') ? $('addr-road').value : '').trim();
+        const soi = soiRaw ? (soiRaw.startsWith('ซ.') || soiRaw.startsWith('ซอย') ? soiRaw : `ซ.${soiRaw}`) : '';
+        const road = roadRaw ? (roadRaw.startsWith('ถ.') || roadRaw.startsWith('ถนน') ? roadRaw : `ถ.${roadRaw}`) : '';
+        const parts = [houseNo, soi, road, selectedAreaLabel].filter(Boolean);
+        if (parts.length && $('doc-cust-addr')) {
+          $('doc-cust-addr').value = parts.join(' ');
+        }
+      }
+      ['addr-house-no', 'addr-soi', 'addr-road'].forEach(id => {
+        if ($(id)) $(id).addEventListener('input', syncCombinedAddress);
+      });
       if ($('addr-search')) $('addr-search').addEventListener('input', e => renderAddressOptions(e.target.value));
       if ($('addr-select')) $('addr-select').addEventListener('change', e => {
-        if (!e.target.value) return;
-        const cur = $('doc-cust-addr').value.trim();
-        $('doc-cust-addr').value = cur ? `${cur} ${e.target.value}` : e.target.value;
+        selectedAreaLabel = (e.target.value || '').trim();
+        if (!selectedAreaLabel) return;
+        const houseNo = ($('addr-house-no') ? $('addr-house-no').value : '').trim();
+        const soiRaw = ($('addr-soi') ? $('addr-soi').value : '').trim();
+        const roadRaw = ($('addr-road') ? $('addr-road').value : '').trim();
+        if (!houseNo && !soiRaw && !roadRaw) {
+          const cur = $('doc-cust-addr').value.trim();
+          $('doc-cust-addr').value = cur ? `${cur} ${selectedAreaLabel}` : selectedAreaLabel;
+        } else {
+          syncCombinedAddress();
+        }
       });
 
       // Init
