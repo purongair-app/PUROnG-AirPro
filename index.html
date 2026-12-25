@@ -350,9 +350,14 @@
 
         <!-- Line items -->
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-bold text-slate-800">3) รายการงานบริการ / สินค้า</h3>
-            <button id="btn-add-doc-item" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">+ เพิ่มรายการ</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="doc-preset-select" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm text-slate-700">
+                <option value="">-- เลือกรายการมาตรฐาน / ที่มีอยู่ --</option>
+              </select>
+              <button id="btn-add-doc-item" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">+ เพิ่มรายการ</button>
+            </div>
           </div>
           <div id="doc-items-list" class="space-y-2"></div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-2">
@@ -730,6 +735,50 @@
         if (updateNo) $('doc-no').value = genDocNo(type);
       }
 
+
+      const DOC_PRESET_ITEMS = [
+        { desc: 'ค่าบริการล้างแอร์ติดผนัง 9,000–12,000 BTU', qty: 1, price: 600 },
+        { desc: 'ค่าบริการล้างแอร์ติดผนัง 18,000–24,000 BTU', qty: 1, price: 800 },
+        { desc: 'ค่าบริการล้างใหญ่ / ถอดคอยล์เย็น', qty: 1, price: 1500 },
+        { desc: 'ค่าบริการติดตั้งแอร์ใหม่ (ไม่เกิน 9,000–12,000 BTU)', qty: 1, price: 2500 },
+        { desc: 'ค่าบริการติดตั้งแอร์ใหม่ (18,000–24,000 BTU)', qty: 1, price: 3200 },
+        { desc: 'ค่าบริการย้ายจุดติดตั้งแอร์', qty: 1, price: 2800 },
+        { desc: 'ค่าตรวจเช็กอาการเสีย / วัดแรงดันน้ำยา', qty: 1, price: 500 },
+        { desc: 'เติมน้ำยาแอร์ R32 / R410A (ตามจริง)', qty: 1, price: 800 },
+        { desc: 'เปลี่ยนรันแคป / คาปาซิเตอร์คอมเพรสเซอร์', qty: 1, price: 950 },
+        { desc: 'เดินท่อน้ำทิ้ง PVC เพิ่ม (เมตรละ)', qty: 1, price: 120 }
+      ];
+      function populateDocPresets() {
+        const sel = $('doc-preset-select');
+        if (!sel) return;
+        const docs = readJSON(STORAGE_KEYS.docs, []);
+        const seen = new Set();
+        const savedItems = [];
+        docs.forEach(d => {
+          if (!Array.isArray(d.items)) return;
+          d.items.forEach(it => {
+            const desc = String((it && it.desc) || '').trim();
+            const price = Number((it && it.price) || 0);
+            if (!desc) return;
+            const key = `${desc}|${price}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              savedItems.push({ desc, qty: Number(it.qty || 1), price });
+            }
+          });
+        });
+        const presetOpts = DOC_PRESET_ITEMS.map((it, i) =>
+          `<option value="preset:${i}">${it.desc} (${Number(it.price).toLocaleString()} บ.)</option>`
+        ).join('');
+        const savedOpts = savedItems.map((it, i) =>
+          `<option value="saved:${i}">[ประวัติ] ${it.desc} (${Number(it.price).toLocaleString()} บ.)</option>`
+        ).join('');
+        sel.innerHTML = '<option value="">-- เลือกรายการมาตรฐาน / ที่มีอยู่ --</option>' +
+          (presetOpts ? `<optgroup label="รายการมาตรฐาน">${presetOpts}</optgroup>` : '') +
+          (savedOpts ? `<optgroup label="รายการจากเอกสารเดิม">${savedOpts}</optgroup>` : '');
+        sel._savedItems = savedItems;
+      }
+
       function renderDocItems() {
         $('doc-items-list').innerHTML = docItems.map((it, i) => `
           <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200">
@@ -878,7 +927,8 @@
         sigData.right = d.sigRight || '';
         $('sig-left-status').textContent = sigData.left ? 'มีลายเซ็นแล้ว' : 'ยังไม่มีลายเซ็น';
         $('sig-right-status').textContent = sigData.right ? 'มีลายเซ็นแล้ว' : 'ยังไม่มีลายเซ็น';
-        renderDocItems();
+        populateDocPresets();
+      renderDocItems();
       }
 
       function updateHistoryBadge() {
@@ -1216,12 +1266,32 @@
       });
 
       $('btn-add-doc-item').addEventListener('click', () => { docItems.push({ desc: '', qty: 1, price: 0 }); renderDocItems(); });
+      if ($('doc-preset-select')) $('doc-preset-select').addEventListener('change', e => {
+        const val = e.target.value;
+        if (!val) return;
+        let picked = null;
+        if (val.startsWith('preset:')) {
+          picked = DOC_PRESET_ITEMS[parseInt(val.slice(7), 10)];
+        } else if (val.startsWith('saved:')) {
+          const list = e.target._savedItems || [];
+          picked = list[parseInt(val.slice(6), 10)];
+        }
+        if (picked) {
+          const emptyIdx = docItems.findIndex(it => !String(it.desc || '').trim() && Number(it.price || 0) === 0);
+          const itemCopy = { desc: picked.desc, qty: picked.qty || 1, price: picked.price || 0 };
+          if (emptyIdx !== -1) docItems[emptyIdx] = itemCopy;
+          else docItems.push(itemCopy);
+          renderDocItems();
+        }
+        e.target.value = '';
+      });
       $('btn-save-doc').addEventListener('click', () => {
         const d = buildDocObject();
         const docs = readJSON(STORAGE_KEYS.docs, []);
         docs.unshift(d);
         writeJSON(STORAGE_KEYS.docs, docs);
         updateHistoryBadge();
+        populateDocPresets();
         alert(`บันทึกเอกสาร ${d.docNo} เรียบร้อยแล้ว`);
       });
       $('btn-open-doc-history').addEventListener('click', () => { renderDocHistory(); openModal('doc-history-modal'); });
