@@ -299,6 +299,20 @@
             <h3 class="font-bold text-slate-800">2) ข้อมูลเอกสาร &amp; ลูกค้า</h3>
             <button id="btn-open-cust-modal" type="button" class="px-3 py-1.5 rounded-xl bg-hvac-50 border border-hvac-200 text-hvac-800 text-xs font-semibold hover:bg-hvac-100">ประวัติลูกค้า / ค้นหาลูกค้า</button>
           </div>
+          <!-- Customer History Bar (Restored) -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">ข้อมูลลูกค้า (เก็บประวัติและเพิ่มใหม่)</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="btn-cust-new" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100">+ เพิ่มใหม่</button>
+                <button id="btn-cust-save" type="button" class="px-2.5 py-1 rounded-lg bg-hvac-600 text-white text-xs font-semibold hover:bg-hvac-700">บันทึก / อัปเดต</button>
+                <button id="btn-cust-manage" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900">จัดการประวัติ</button>
+              </div>
+            </div>
+            <select id="cust-history-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+              <option value="">-- เลือกจากประวัติลูกค้า --</option>
+            </select>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
             <label class="block"><span class="text-slate-600">เลขที่เอกสาร</span><input id="doc-no" type="text" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
             <label class="block"><span class="text-slate-600">วันที่เอกสาร</span><input id="doc-date" type="date" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
@@ -314,6 +328,12 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <label class="block"><span class="text-slate-600">ชื่อลูกค้า / บริษัท</span><input id="doc-cust-name" type="text" placeholder="ระบุชื่อลูกค้าหรือบริษัท" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
             <label class="block"><span class="text-slate-600">เบอร์โทร (ใส่ขีดอัตโนมัติ)</span><input id="doc-cust-phone" type="tel" maxlength="12" placeholder="081-234-5678" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
+          </div>
+          <!-- Thai Address Search (Restored) -->
+          <div class="space-y-2 text-sm">
+            <label class="block text-xs font-semibold text-slate-700">ค้นหาที่อยู่ (ตำบล / อำเภอ / จังหวัด / รหัสไปรษณีย์)</label>
+            <input id="addr-search" type="text" placeholder="พิมพ์ค้นหา เช่น เมือง นราธิวาส หรือ 96000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <select id="addr-select" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white"></select>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
             <label class="block sm:col-span-2"><span class="text-slate-600">ที่อยู่ / สถานที่หน้างาน</span><input id="doc-cust-addr" type="text" placeholder="บ้านเลขที่ ซอย ถนน ตำบล อำเภอ จังหวัด" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" /></label>
@@ -893,6 +913,45 @@
         `).join('');
       }
 
+      
+      const CUST_KEY = 'ac_btu_customers_v1';
+      const THAI_ADDRESSES = [
+        { sub: 'บางนาค', dist: 'เมืองนราธิวาส', prov: 'นราธิวาส', zip: '96000' },
+        { sub: 'โคกเคียน', dist: 'เมืองนราธิวาส', prov: 'นราธิวาส', zip: '96000' },
+        { sub: 'สุไหงโก-ลก', dist: 'สุไหงโก-ลก', prov: 'นราธิวาส', zip: '96120' },
+        { sub: 'หาดใหญ่', dist: 'หาดใหญ่', prov: 'สงขลา', zip: '90110' },
+        { sub: 'บ่อยาง', dist: 'เมืองสงขลา', prov: 'สงขลา', zip: '90000' },
+        { sub: 'คลองเตย', dist: 'คลองเตย', prov: 'กรุงเทพมหานคร', zip: '10110' },
+        { sub: 'ลาดพร้าว', dist: 'ลาดพร้าว', prov: 'กรุงเทพมหานคร', zip: '10230' },
+        { sub: 'บางกะปิ', dist: 'บางกะปิ', prov: 'กรุงเทพมหานคร', zip: '10240' },
+        { sub: 'ปากเกร็ด', dist: 'ปากเกร็ด', prov: 'นนทบุรี', zip: '11120' },
+        { sub: 'เมืองเชียงใหม่', dist: 'เมืองเชียงใหม่', prov: 'เชียงใหม่', zip: '50000' },
+        { sub: 'เมืองภูเก็ต', dist: 'เมืองภูเก็ต', prov: 'ภูเก็ต', zip: '83000' },
+        { sub: 'หนองปรือ', dist: 'บางละมุง', prov: 'ชลบุรี', zip: '20150' }
+      ];
+      function getSavedCustomers() {
+        const list = readJSON(CUST_KEY, []);
+        return Array.isArray(list) ? list : [];
+      }
+      function renderCustomerSelect() {
+        const sel = $('cust-history-select');
+        if (!sel) return;
+        const list = getSavedCustomers();
+        sel.innerHTML = `<option value="">-- เลือกจากประวัติลูกค้า (${list.length}) --</option>` +
+          list.map((c, i) => `<option value="${i}">${c.name || '-'}${c.phone ? ' (' + c.phone + ')' : ''}</option>`).join('');
+      }
+      function renderAddressOptions(query) {
+        const sel = $('addr-select');
+        if (!sel) return;
+        const q = String(query || '').trim().toLowerCase();
+        const list = THAI_ADDRESSES.filter(a => !q || `${a.sub} ${a.dist} ${a.prov} ${a.zip}`.toLowerCase().includes(q));
+        sel.innerHTML = '<option value="">-- เลือกตำบล/อำเภอ/จังหวัด --</option>' +
+          list.map(a => {
+            const label = `ต.${a.sub} อ.${a.dist} จ.${a.prov} ${a.zip}`;
+            return `<option value="${label}">${label}</option>`;
+          }).join('');
+      }
+
       function renderCustHistory() {
         const docs = readJSON(STORAGE_KEYS.docs, []);
         const map = new Map();
@@ -953,6 +1012,11 @@
         const totalCount = getCodesByBrandSafe('').length;
         sel.innerHTML = `<option value="">ทุกยี่ห้อ (${brands.length} ยี่ห้อ / ${totalCount} รายการ)</option>` +
           brands.map(b => `<option value="${b}">${b} (${getCodesByBrandSafe(b).length})</option>`).join('');
+        if (!brands.length) {
+          $('err-count-badge').textContent = '0 รายการ';
+          $('err-list').innerHTML = '<div class="col-span-full text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-4 text-sm">ไม่พบไฟล์ <strong>error-codes.js</strong> หรือโหลดไม่สำเร็จ กรุณาวาง error-codes.js ไว้โฟลเดอร์เดียวกับ index.html แล้วกด Ctrl+F5</div>';
+          return;
+        }
         populateErrorCodes();
       }
 
@@ -961,7 +1025,7 @@
         const list = getCodesByBrandSafe(brand);
         const codeSel = $('err-code-select');
         codeSel.innerHTML = `<option value="">ทุกโค้ด / อาการเสีย (${list.length})</option>` +
-          list.map((c, idx) => `<option value="${idx}">${c.brand} — ${c.code}</option>`).join('');
+          list.map((c, idx) => `<option value="${idx}">${brand ? '' : c.brand + ' — '}${c.code}</option>`).join('');
         codeSel.value = '';
       }
 
@@ -1236,6 +1300,53 @@
           localStorage.removeItem(STORAGE_KEYS.docs);
           updateHistoryBadge();
         }
+      });
+
+      
+      if ($('btn-cust-new')) $('btn-cust-new').addEventListener('click', () => {
+        $('doc-cust-name').value = '';
+        $('doc-cust-phone').value = '';
+        $('doc-cust-addr').value = '';
+        $('doc-cust-tax').value = '';
+        if ($('cust-history-select')) $('cust-history-select').value = '';
+      });
+      if ($('btn-cust-save')) $('btn-cust-save').addEventListener('click', () => {
+        const name = $('doc-cust-name').value.trim();
+        if (!name) { alert('กรุณากรอกชื่อลูกค้าก่อนบันทึก'); return; }
+        const list = getSavedCustomers();
+        const rec = {
+          id: 'cust-' + Date.now(),
+          name,
+          phone: $('doc-cust-phone').value.trim(),
+          address: $('doc-cust-addr').value.trim(),
+          tax: $('doc-cust-tax').value.trim()
+        };
+        const idx = list.findIndex(c => c.name === name);
+        if (idx !== -1) list[idx] = { ...list[idx], ...rec, id: list[idx].id || rec.id };
+        else list.unshift(rec);
+        writeJSON(CUST_KEY, list);
+        renderCustomerSelect();
+        alert('บันทึกประวัติลูกค้าเรียบร้อยแล้ว');
+      });
+      if ($('btn-cust-manage')) $('btn-cust-manage').addEventListener('click', () => {
+        renderCustHistory();
+        openModal('cust-modal');
+      });
+      if ($('cust-history-select')) $('cust-history-select').addEventListener('change', e => {
+        const idx = parseInt(e.target.value, 10);
+        const list = getSavedCustomers();
+        if (Number.isNaN(idx) || !list[idx]) return;
+        const c = list[idx];
+        $('doc-cust-name').value = c.name || '';
+        $('doc-cust-phone').value = c.phone || '';
+        $('doc-cust-addr').value = c.address || '';
+        $('doc-cust-tax').value = c.tax || '';
+      });
+      if ($('addr-search')) $('addr-search').addEventListener('input', e => renderAddressOptions(e.target.value));
+      if ($('addr-select')) $('addr-select').addEventListener('change', e => {
+        if (!e.target.value) return;
+        const cur = $('doc-cust-addr').value.trim();
+        $('doc-cust-addr').value = cur ? `${cur} ${e.target.value}` : e.target.value;
       });
 
       // Init
